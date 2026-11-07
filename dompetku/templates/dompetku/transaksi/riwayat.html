@@ -1,0 +1,166 @@
+{% extends 'dompetku/base.html' %}
+
+{% block title %}Riwayat Transaksi - DompetKu{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h2>Riwayat Transaksi</h2>
+        <p>Daftar seluruh transaksi pemasukan dan pengeluaran</p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PEMASUKAN" class="btn btn-success btn-sm">+ Pemasukan</a>
+        <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PENGELUARAN" class="btn btn-danger btn-sm">+ Pengeluaran</a>
+    </div>
+</div>
+
+<!-- Baris Filter & Pencarian (KF-14) -->
+<div class="filter-card">
+    <form method="GET" action="{% url 'dompetku:transaksi_riwayat' %}" class="filter-grid">
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Tanggal Mulai</label>
+            <input type="date" name="tgl_mulai" class="form-control" value="{{ tgl_mulai }}">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Tanggal Akhir</label>
+            <input type="date" name="tgl_akhir" class="form-control" value="{{ tgl_akhir }}">
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Pilih Akun</label>
+            <select name="akun" class="form-select">
+                <option value="">Semua Akun</option>
+                {% for a in daftar_akun %}
+                <option value="{{ a.id_akun }}" {% if selected_akun == a.id_akun %}selected{% endif %}>
+                    {{ a.nama_akun }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Pilih Kategori</label>
+            <select name="kategori" class="form-select">
+                <option value="">Semua Kategori</option>
+                {% for k in daftar_kategori %}
+                <option value="{{ k.id_kategori }}" {% if selected_kategori == k.id_kategori %}selected{% endif %}>
+                    {{ k.get_nama }} ({{ k.get_jenis.value }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Cari Keterangan</label>
+            <input type="text" name="q" class="form-control" placeholder="Kata kunci..." value="{{ keyword }}">
+        </div>
+
+        <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary" style="flex:1;">
+                Filter
+            </button>
+            <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-secondary">
+                Reset
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Ringkasan Hasil Filter -->
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; background:#fff; padding:14px 20px; border-radius:10px; border:1px solid var(--border-color); flex-wrap:wrap; gap:12px;">
+    <div style="font-size:14px; color:var(--text-secondary);">
+        Ditemukan: <strong>{{ daftar_transaksi|length }}</strong> transaksi
+    </div>
+    <div style="display:flex; gap:20px; font-size:14px; font-weight:600;">
+        <span style="color:var(--success);">Total Pemasukan: + Rp {{ total_pemasukan|floatformat:0 }}</span>
+        <span style="color:var(--danger);">Total Pengeluaran: - Rp {{ total_pengeluaran|floatformat:0 }}</span>
+    </div>
+</div>
+
+<!-- Tabel Transaksi -->
+<div class="card" style="padding:0; overflow:hidden;">
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Akun</th>
+                    <th>Kategori</th>
+                    <th>Jenis</th>
+                    <th>Keterangan</th>
+                    <th style="text-align:right;">Nominal (Rp)</th>
+                    <th style="text-align:center;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in daftar_transaksi %}
+                <tr>
+                    <td style="white-space:nowrap; font-size:13px; color:var(--text-secondary);">
+                        {{ t.tanggal|date:"d M Y" }}
+                    </td>
+                    <td style="font-weight:600;">
+                        {{ t.akun.nama_akun }}
+                    </td>
+                    <td>
+                        <span class="badge badge-secondary">{{ t.kategori.get_nama }}</span>
+                    </td>
+                    <td>
+                        {% if t.get_jenis == 'PEMASUKAN' %}
+                        <span class="badge badge-success">Pemasukan</span>
+                        {% else %}
+                        <span class="badge badge-danger">Pengeluaran</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ t.keterangan|default:"-" }}</td>
+                    <td style="text-align:right; font-weight:700; white-space:nowrap; {% if t.get_jenis == 'PEMASUKAN' %}color:var(--success);{% else %}color:var(--danger);{% endif %}">
+                        {% if t.get_jenis == 'PEMASUKAN' %}
+                        + Rp {{ t.nominal|floatformat:0 }}
+                        {% else %}
+                        - Rp {{ t.nominal|floatformat:0 }}
+                        {% endif %}
+                    </td>
+                    <td style="text-align:center; white-space:nowrap;">
+                        <a href="{% url 'dompetku:transaksi_ubah' t.id_transaksi %}" class="btn btn-outline btn-sm" style="padding:4px 8px;">
+                            ✏️ Ubah
+                        </a>
+                        <button type="button" class="btn btn-outline btn-sm" style="padding:4px 8px; color:var(--danger); border-color:#fecaca;" onclick="openModal('deleteModal_{{ t.id_transaksi }}')">
+                            🗑️ Hapus
+                        </button>
+
+                        <!-- Modal Konfirmasi Hapus Transaksi (KF-10) -->
+                        <div class="modal-backdrop" id="deleteModal_{{ t.id_transaksi }}">
+                            <div class="modal-box" style="text-align:left;">
+                                <div class="modal-header">
+                                    <h3>Hapus Transaksi</h3>
+                                    <button type="button" class="modal-close" onclick="closeModal('deleteModal_{{ t.id_transaksi }}')">&times;</button>
+                                </div>
+                                <div class="modal-body">
+                                    <p>Apakah Anda yakin ingin menghapus transaksi <strong>"{{ t.keterangan|default:t.kategori.get_nama }}"</strong> sebesar <strong>Rp {{ t.nominal|floatformat:0 }}</strong>?</p>
+                                    <p style="font-size:12px; color:var(--text-secondary); margin-top:8px;">
+                                        Penghapusan akan membatalkan efek transaksi dan mengembalikan saldo pada akun <strong>{{ t.akun.nama_akun }}</strong>.
+                                    </p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" onclick="closeModal('deleteModal_{{ t.id_transaksi }}')">Batal</button>
+                                    <form method="POST" action="{% url 'dompetku:transaksi_hapus' t.id_transaksi %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger">Hapus Transaksi</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align:center; padding:40px; color:var(--text-muted);">
+                        Tidak ada transaksi yang cocok dengan kriteria pencarian/filter.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

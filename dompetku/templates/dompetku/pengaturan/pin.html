@@ -1,0 +1,49 @@
+{% extends 'dompetku/base.html' %}
+
+{% block title %}Ganti PIN - DompetKu{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h2>Pengaturan Keamanan</h2>
+        <p>Ganti PIN akses aplikasi untuk melindungi privasi data keuangan Anda</p>
+    </div>
+</div>
+
+<div class="card" style="max-width:550px; margin: 0 auto;">
+    <div class="card-header">
+        <div class="card-title">
+            <span>🔒</span> Ganti PIN Aplikasi
+        </div>
+    </div>
+
+    <form method="POST" action="{% url 'dompetku:ganti_pin' %}">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label class="form-label" for="pinLama">PIN Lama</label>
+            <input type="password" name="pin_lama" id="pinLama" class="form-control" placeholder="Masukkan PIN lama Anda" required autocomplete="off">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="pinBaru">PIN Baru</label>
+            <input type="password" name="pin_baru" id="pinBaru" class="form-control" placeholder="Minimal 4 digit angka" required autocomplete="off">
+            <div class="form-help">Gunakan kombinasi angka yang mudah Anda ingat namun sulit ditebak orang lain.</div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="pinKonfirmasi">Konfirmasi PIN Baru</label>
+            <input type="password" name="pin_konfirmasi" id="pinKonfirmasi" class="form-control" placeholder="Ketik ulang PIN baru Anda" required autocomplete="off">
+        </div>
+
+        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:14px; margin:20px 0; font-size:13px; color:#1e40af;">
+            🛡️ <strong>Keamanan Data:</strong> Sesuai prinsip Encapsulation, PIN Anda tidak pernah disimpan dalam format teks biasa (plain text), melainkan di-hash menggunakan algoritma SHA-256.
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:12px;">
+            <a href="{% url 'dompetku:dashboard' %}" class="btn btn-secondary">Batal</a>
+            <button type="submit" class="btn btn-primary">Ganti PIN Sekarang</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

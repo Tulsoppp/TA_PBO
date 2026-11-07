@@ -1,0 +1,176 @@
+{% extends 'dompetku/base.html' %}
+
+{% block title %}Kelola Akun - DompetKu{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h2>Kelola Akun Keuangan</h2>
+        <p>Kelola rekening bank, dompet tunai, dan saldo e-wallet Anda</p>
+    </div>
+    <div class="header-actions">
+        <button type="button" class="btn btn-primary" onclick="openModal('modalTambahAkun')">
+            <span>+</span> Tambah Akun Baru
+        </button>
+    </div>
+</div>
+
+<div class="card" style="padding:0; overflow:hidden;">
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Nama Akun</th>
+                    <th>Jenis Akun</th>
+                    <th style="text-align:right;">Saldo Saat Ini</th>
+                    <th style="text-align:center;">Total Transaksi</th>
+                    <th style="text-align:center;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in daftar_info_akun %}
+                <tr>
+                    <td style="font-weight:700; font-size:15px;">
+                        {% if item.akun.jenis.value == 'TUNAI' %}💵{% elif item.akun.jenis.value == 'BANK' %}🏦{% else %}📱{% endif %}
+                        {{ item.akun.nama_akun }}
+                    </td>
+                    <td>
+                        <span class="badge badge-secondary">{{ item.akun.jenis.value }}</span>
+                    </td>
+                    <td style="text-align:right; font-weight:700; font-size:15px; color:var(--primary);">
+                        Rp {{ item.akun.saldo|floatformat:0 }}
+                    </td>
+                    <td style="text-align:center;">
+                        <span class="badge badge-info">{{ item.jumlah_transaksi }} transaksi</span>
+                    </td>
+                    <td style="text-align:center; white-space:nowrap;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editAkun('{{ item.akun.id_akun }}', '{{ item.akun.nama_akun }}', '{{ item.akun.jenis.value }}')">
+                            ✏️ Ubah
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;" onclick="openModal('modalHapus_{{ item.akun.id_akun }}')">
+                            🗑️ Hapus
+                        </button>
+
+                        <!-- Modal Hapus Akun -->
+                        <div class="modal-backdrop" id="modalHapus_{{ item.akun.id_akun }}">
+                            <div class="modal-box" style="text-align:left;">
+                                <div class="modal-header">
+                                    <h3>Hapus Akun</h3>
+                                    <button type="button" class="modal-close" onclick="closeModal('modalHapus_{{ item.akun.id_akun }}')">&times;</button>
+                                </div>
+                                <div class="modal-body">
+                                    <p>Apakah Anda yakin ingin menghapus akun <strong>"{{ item.akun.nama_akun }}"</strong>?</p>
+                                    <p style="font-size:12px; color:var(--danger); margin-top:8px;">
+                                        ⚠️ Peringatan: Menghapus akun ini juga akan menghapus {{ item.jumlah_transaksi }} riwayat transaksi yang terkait dengan akun ini.
+                                    </p>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" onclick="closeModal('modalHapus_{{ item.akun.id_akun }}')">Batal</button>
+                                    <form method="POST" action="{% url 'dompetku:akun_hapus' item.akun.id_akun %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger">Hapus Permanen</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="text-align:center; padding:30px; color:var(--text-muted);">
+                        Belum ada akun yang terdaftar.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Tambah Akun -->
+<div class="modal-backdrop" id="modalTambahAkun">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Tambah Akun Baru</h3>
+            <button type="button" class="modal-close" onclick="closeModal('modalTambahAkun')">&times;</button>
+        </div>
+        <form method="POST" action="{% url 'dompetku:akun_tambah' %}">
+            {% csrf_token %}
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="inputNamaAkun">Nama Akun</label>
+                    <input type="text" name="nama_akun" id="inputNamaAkun" class="form-control" placeholder="Contoh: Rekening Mandiri, DANA, dll." required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="selectJenisAkun">Jenis Akun</label>
+                    <select name="jenis" id="selectJenisAkun" class="form-select" required>
+                        {% for j in jenis_akun_choices %}
+                        <option value="{{ j }}">{{ j }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="inputSaldoAwal">Saldo Awal (Rp)</label>
+                    <input type="number" step="any" min="0" name="saldo_awal" id="inputSaldoAwal" class="form-control" placeholder="0" value="0" required>
+                    <div class="form-help">Saldo awal tidak boleh bernilai negatif (enkapsulasi data).</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('modalTambahAkun')">Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Akun</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Ubah Akun -->
+<div class="modal-backdrop" id="modalUbahAkun">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Ubah Akun</h3>
+            <button type="button" class="modal-close" onclick="closeModal('modalUbahAkun')">&times;</button>
+        </div>
+        <form method="POST" id="formUbahAkun" action="">
+            {% csrf_token %}
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="editNamaAkun">Nama Akun</label>
+                    <input type="text" name="nama_akun" id="editNamaAkun" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="editJenisAkun">Jenis Akun</label>
+                    <select name="jenis" id="editJenisAkun" class="form-select" required>
+                        {% for j in jenis_akun_choices %}
+                        <option value="{{ j }}">{{ j }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('modalUbahAkun')">Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editAkun(id, nama, jenis) {
+    const form = document.getElementById('formUbahAkun');
+    const inputNama = document.getElementById('editNamaAkun');
+    const selectJenis = document.getElementById('editJenisAkun');
+
+    if (form && inputNama && selectJenis) {
+        form.action = `/akun/${id}/ubah/`;
+        inputNama.value = nama;
+        selectJenis.value = jenis;
+        openModal('modalUbahAkun');
+    }
+}
+</script>
+{% endblock %}

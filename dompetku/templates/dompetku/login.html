@@ -1,0 +1,78 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masuk - DompetKu</title>
+    <link rel="stylesheet" href="{% static 'dompetku/css/app.css' %}">
+</head>
+<body class="login-body">
+    <div class="login-card">
+        <div class="login-brand">
+            <span style="font-size:28px;">💳</span>
+        </div>
+        <h2 class="login-title">DompetKu</h2>
+        <p class="login-subtitle">Masukkan PIN Anda</p>
+
+        {% if pesan_error %}
+        <div class="alert {% if terkunci %}alert-danger{% else %}alert-warning{% endif %}" style="text-align:left; margin-bottom:20px;">
+            <span class="alert-icon">{% if terkunci %}🔒{% else %}⚠️{% endif %}</span>
+            <div>
+                <strong>{{ pesan_error }}</strong>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if terkunci %}
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:16px; margin-bottom:20px;">
+            <p style="font-size:14px; color:#991b1b; font-weight:600;">Aplikasi Terkunci Sementara</p>
+            <p style="font-size:13px; color:#7f1d1d; margin-top:4px;">
+                Anda telah salah memasukkan PIN 3 kali berturut-turut. Demi keamanan data keuangan Anda, silakan tunggu sebelum mencoba kembali.
+            </p>
+            <div style="margin-top:12px; font-weight:700; color:#b91c1c; font-size:15px;" id="lockTimer">
+                Waktu tunggu: {{ sisa_waktu }} detik
+            </div>
+        </div>
+        {% else %}
+        <form id="pinForm" method="POST" action="{% url 'dompetku:login' %}">
+            {% csrf_token %}
+            <input type="hidden" name="pin" id="fullPin" value="">
+
+            <div class="pin-inputs">
+                <input type="password" maxlength="1" class="pin-digit" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required>
+                <input type="password" maxlength="1" class="pin-digit" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required>
+                <input type="password" maxlength="1" class="pin-digit" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required>
+                <input type="password" maxlength="1" class="pin-digit" inputmode="numeric" pattern="[0-9]*" autocomplete="off" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg" style="width:100%; margin-top:8px;">
+                Masuk
+            </button>
+        </form>
+        {% endif %}
+
+        <p style="font-size:12px; color:#94a3b8; margin-top:24px;">
+            Setelah 3 kali salah, akun dikunci selama 5 menit.
+        </p>
+    </div>
+
+    {% if terkunci %}
+    <script>
+        let timeLeft = {{ sisa_waktu }};
+        const timerEl = document.getElementById('lockTimer');
+        const interval = setInterval(() => {
+            timeLeft--;
+            if (timeLeft <= 0) {
+                clearInterval(interval);
+                window.location.reload();
+            } else {
+                timerEl.innerText = `Waktu tunggu: ${timeLeft} detik`;
+            }
+        }, 1000);
+    </script>
+    {% endif %}
+
+    <script src="{% static 'dompetku/js/app.js' %}"></script>
+</body>
+</html>

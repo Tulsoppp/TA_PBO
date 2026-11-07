@@ -1,0 +1,168 @@
+{% extends 'dompetku/base.html' %}
+
+{% block title %}Dashboard - DompetKu{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h2>Dashboard</h2>
+        <p>Ringkasan kondisi keuangan pribadi Anda</p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PEMASUKAN" class="btn btn-success">
+            <span>+</span> Catat pemasukan
+        </a>
+        <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PENGELUARAN" class="btn btn-danger">
+            <span>+</span> Catat pengeluaran
+        </a>
+    </div>
+</div>
+
+<!-- Kartu Ringkasan Saldo Utama (Gambar 4.2) -->
+<div class="grid-cols-4">
+    <!-- Total Saldo -->
+    <div class="stat-card" style="border-left: 4px solid var(--primary);">
+        <div class="stat-icon primary">
+            <svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="currentColor"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        </div>
+        <div class="stat-content">
+            <div class="stat-label">TOTAL SALDO</div>
+            <div class="stat-value" style="color:var(--primary);">Rp {{ total_saldo|floatformat:0 }}</div>
+            <div class="stat-sub">Akumulasi semua akun</div>
+        </div>
+    </div>
+
+    <!-- Saldo Tunai -->
+    <div class="stat-card">
+        <div class="stat-icon success">
+            💵
+        </div>
+        <div class="stat-content">
+            <div class="stat-label">TUNAI</div>
+            <div class="stat-value">Rp {{ saldo_tunai|floatformat:0 }}</div>
+            <div class="stat-sub">Uang tunai / fisik</div>
+        </div>
+    </div>
+
+    <!-- Saldo Bank -->
+    <div class="stat-card">
+        <div class="stat-icon info">
+            🏦
+        </div>
+        <div class="stat-content">
+            <div class="stat-label">BANK</div>
+            <div class="stat-value">Rp {{ saldo_bank|floatformat:0 }}</div>
+            <div class="stat-sub">Rekening tabungan</div>
+        </div>
+    </div>
+
+    <!-- Saldo E-Wallet -->
+    <div class="stat-card">
+        <div class="stat-icon warning">
+            📱
+        </div>
+        <div class="stat-content">
+            <div class="stat-label">E-WALLET</div>
+            <div class="stat-value">Rp {{ saldo_ewallet|floatformat:0 }}</div>
+            <div class="stat-sub">Dompet digital</div>
+        </div>
+    </div>
+</div>
+
+<!-- Bagian Konten: Anggaran Bulan Ini & Transaksi Terbaru -->
+<div class="grid-cols-2">
+    <!-- Kolom Kiri: Anggaran Bulan Ini -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <span>📊</span> Anggaran bulan ini
+            </div>
+            <a href="{% url 'dompetku:anggaran' %}" class="btn btn-outline btn-sm">Kelola Anggaran</a>
+        </div>
+
+        {% if anggaran_list %}
+            <div style="display:flex; flex-direction:column; gap:18px;">
+                {% for item in anggaran_list %}
+                <div style="padding: 12px; border-radius: 8px; {% if item.melebihi %}background-color: var(--warning-light); border: 1px solid #fde68a;{% endif %}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600;">
+                        <span>{{ item.kategori }}</span>
+                        <span>
+                            {% if item.melebihi %}
+                            <span class="badge badge-warning" style="margin-right:6px;">Terlampaui!</span>
+                            {% endif %}
+                            {{ item.persentase }}%
+                        </span>
+                    </div>
+
+                    <div class="progress">
+                        <div class="progress-bar {% if item.melebihi %}bg-danger{% elif item.persentase > 80 %}bg-warning{% else %}bg-success{% endif %}" 
+                             style="width: {% if item.persentase > 100 %}100{% else %}{{ item.persentase }}{% endif %}%;"></div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-top:6px;">
+                        <span>Terpakai: Rp {{ item.terpakai|floatformat:0 }}</span>
+                        <span>Batas: Rp {{ item.batas|floatformat:0 }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="text-align:center; padding:30px 10px; color:var(--text-muted);">
+                <p>Belum ada batas anggaran yang diatur untuk bulan ini.</p>
+                <a href="{% url 'dompetku:anggaran' %}" class="btn btn-primary btn-sm" style="margin-top:12px;">+ Buat Anggaran</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Kolom Kanan: Transaksi Terbaru -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <span>🕒</span> Transaksi terbaru
+            </div>
+            <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-outline btn-sm">Lihat Semua</a>
+        </div>
+
+        {% if transaksi_terbaru %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Tanggal</th>
+                            <th>Keterangan</th>
+                            <th>Kategori</th>
+                            <th style="text-align:right;">Nominal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in transaksi_terbaru %}
+                        <tr>
+                            <td style="color:var(--text-secondary); font-size:13px;">{{ t.tanggal|date:"d M" }}</td>
+                            <td style="font-weight:600;">{{ t.keterangan|default:"-" }}</td>
+                            <td>
+                                <span class="badge badge-secondary">{{ t.kategori.get_nama }}</span>
+                            </td>
+                            <td style="text-align:right; font-weight:700; {% if t.get_jenis == 'PEMASUKAN' %}color:var(--success);{% else %}color:var(--danger);{% endif %}">
+                                {% if t.get_jenis == 'PEMASUKAN' %}
+                                    + Rp {{ t.nominal|floatformat:0 }}
+                                {% else %}
+                                    - Rp {{ t.nominal|floatformat:0 }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div style="text-align:center; padding:30px 10px; color:var(--text-muted);">
+                <p>Belum ada transaksi tercatat.</p>
+                <div style="margin-top:12px; display:flex; justify-content:center; gap:8px;">
+                    <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PEMASUKAN" class="btn btn-success btn-sm">+ Pemasukan</a>
+                    <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PENGELUARAN" class="btn btn-danger btn-sm">+ Pengeluaran</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

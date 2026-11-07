@@ -1,0 +1,170 @@
+{% extends 'dompetku/base.html' %}
+
+{% block title %}Kelola Anggaran - DompetKu{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h2>Batas Anggaran Bulanan</h2>
+        <p>Tetapkan batas pengeluaran per kategori untuk mengendalikan perilaku konsumtif</p>
+    </div>
+    <div class="header-actions">
+        <button type="button" class="btn btn-primary" onclick="openModal('modalTambahAnggaran')">
+            <span>+</span> Tetapkan Anggaran
+        </button>
+    </div>
+</div>
+
+<!-- Pemilih Periode Bulan & Tahun -->
+<div class="filter-card" style="margin-bottom:20px;">
+    <form method="GET" action="{% url 'dompetku:anggaran' %}" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+        <div class="form-group" style="margin-bottom:0; min-width:180px;">
+            <label class="form-label">Pilih Bulan</label>
+            <select name="bulan" class="form-select">
+                {% for b_val, b_name in daftar_bulan %}
+                <option value="{{ b_val }}" {% if bulan == b_val %}selected{% endif %}>{{ b_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom:0; min-width:140px;">
+            <label class="form-label">Pilih Tahun</label>
+            <select name="tahun" class="form-select">
+                {% for th in daftar_tahun %}
+                <option value="{{ th }}" {% if tahun == th %}selected{% endif %}>{{ th }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Tampilkan
+        </button>
+    </form>
+</div>
+
+<!-- Tabel Daftar Anggaran -->
+<div class="card" style="padding:0; overflow:hidden;">
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Kategori Pengeluaran</th>
+                    <th style="text-align:right;">Batas Anggaran</th>
+                    <th style="text-align:right;">Terpakai</th>
+                    <th style="text-align:right;">Sisa</th>
+                    <th style="width:28%;">Kemajuan</th>
+                    <th>Status</th>
+                    <th style="text-align:center;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in daftar_status_anggaran %}
+                <!-- Baris terlampaui diberi warna kuning sesuai Bab 4.2 -->
+                <tr {% if item.melebihi %}style="background-color: #fef9c3;"{% endif %}>
+                    <td style="font-weight:700;">
+                        {{ item.kategori.get_nama }}
+                    </td>
+                    <td style="text-align:right; font-weight:600;">
+                        Rp {{ item.batas|floatformat:0 }}
+                    </td>
+                    <td style="text-align:right; color:var(--danger); font-weight:600;">
+                        Rp {{ item.terpakai|floatformat:0 }}
+                    </td>
+                    <td style="text-align:right; font-weight:600; {% if item.sisa < 0 %}color:var(--danger);{% else %}color:var(--success);{% endif %}">
+                        Rp {{ item.sisa|floatformat:0 }}
+                    </td>
+                    <td>
+                        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:2px; font-weight:600;">
+                            <span>{{ item.persentase }}%</span>
+                        </div>
+                        <div class="progress" style="margin-top:0;">
+                            <div class="progress-bar {% if item.melebihi %}bg-danger{% elif item.persentase > 80 %}bg-warning{% else %}bg-success{% endif %}"
+                                 style="width:{% if item.persentase > 100 %}100{% else %}{{ item.persentase }}{% endif %}%;"></div>
+                        </div>
+                    </td>
+                    <td>
+                        {% if item.melebihi %}
+                        <span class="badge badge-warning" style="border:1px solid #d97706;">⚠️ Terlampaui!</span>
+                        {% elif item.persentase > 80 %}
+                        <span class="badge badge-warning">Mendekati</span>
+                        {% else %}
+                        <span class="badge badge-success">Aman</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align:center; white-space:nowrap;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editAnggaran('{{ item.anggaran.kategori.id_kategori }}', '{{ item.batas|floatformat:0 }}')">
+                            ✏️ Edit
+                        </button>
+                        <form method="POST" action="{% url 'dompetku:anggaran_hapus' item.anggaran.id_anggaran %}" style="display:inline;" onsubmit="return confirm('Hapus batas anggaran ini?');">
+                            {% csrf_token %}
+                            <input type="hidden" name="bulan" value="{{ bulan }}">
+                            <input type="hidden" name="tahun" value="{{ tahun }}">
+                            <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;">
+                                🗑️ Hapus
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align:center; padding:40px; color:var(--text-muted);">
+                        Belum ada batas anggaran yang ditetapkan untuk periode ini.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Tambah/Set Anggaran -->
+<div class="modal-backdrop" id="modalTambahAnggaran">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Tetapkan Batas Anggaran</h3>
+            <button type="button" class="modal-close" onclick="closeModal('modalTambahAnggaran')">&times;</button>
+        </div>
+        <form method="POST" action="{% url 'dompetku:anggaran_atur' %}">
+            {% csrf_token %}
+            <div class="modal-body">
+                <input type="hidden" name="bulan" value="{{ bulan }}">
+                <input type="hidden" name="tahun" value="{{ tahun }}">
+
+                <div class="form-group">
+                    <label class="form-label" for="anggaranKategori">Kategori Pengeluaran</label>
+                    <select name="kategori" id="anggaranKategori" class="form-select" required>
+                        <option value="">-- Pilih Kategori --</option>
+                        {% for k in kategori_pengeluaran %}
+                        <option value="{{ k.id_kategori }}">{{ k.get_nama }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="anggaranBatas">Batas Maksimal Pengeluaran (Rp)</label>
+                    <input type="number" step="any" min="1" name="batas" id="anggaranBatas" class="form-control" placeholder="Contoh: 800000" required>
+                    <div class="form-help">Sistem akan memberi peringatan jika pengeluaran pada kategori ini melampaui batas yang ditentukan.</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('modalTambahAnggaran')">Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Anggaran</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editAnggaran(kategoriId, batas) {
+    const sel = document.getElementById('anggaranKategori');
+    const inputBatas = document.getElementById('anggaranBatas');
+    if (sel && inputBatas) {
+        sel.value = kategoriId;
+        inputBatas.value = batas.replace(/,/g, '');
+        openModal('modalTambahAnggaran');
+    }
+}
+</script>
+{% endblock %}

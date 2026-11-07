@@ -1,0 +1,262 @@
+{% extends 'dompetku/base.html' %}
+
+{% block title %}Catat Transaksi - DompetKu{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h2>Catat Transaksi</h2>
+        <p>Mencatat arus pemasukan atau pengeluaran ke dalam akun yang dipilih</p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-outline">Lihat Riwayat Transaksi</a>
+    </div>
+</div>
+
+<!-- Pesan Peringatan Anggaran Terlampaui (KF-12, Gambar 4.3) -->
+{% if pesan_peringatan_anggaran %}
+<div class="alert alert-warning">
+    <span class="alert-icon">⚠️</span>
+    <div>
+        <strong>Peringatan Anggaran:</strong> {{ pesan_peringatan_anggaran }}
+    </div>
+</div>
+{% endif %}
+
+<!-- Pesan Penolakan Saldo Kurang (KF-08, Gambar 4.3) -->
+{% if pesan_error_saldo %}
+<div class="alert alert-danger">
+    <span class="alert-icon">❌</span>
+    <div>
+        <strong>Transaksi Ditolak:</strong> {{ pesan_error_saldo }}
+    </div>
+</div>
+{% endif %}
+
+<div class="grid-cols-3">
+    <!-- Kolom Form Transaksi (2 Bagian) -->
+    <div class="card" style="grid-column: span 2;">
+        <form id="transaksiForm" method="POST" action="{% url 'dompetku:transaksi_tambah' %}">
+            {% csrf_token %}
+
+            <!-- Pemilih Jenis Transaksi -->
+            <div style="display:flex; gap:12px; margin-bottom:24px; border-bottom:1px solid var(--border-color); padding-bottom:16px;">
+                <label style="flex:1; cursor:pointer;">
+                    <input type="radio" name="jenis" value="PENGELUARAN" id="radioPengeluaran" {% if jenis_default == 'PENGELUARAN' %}checked{% endif %} style="display:none;">
+                    <div id="tabPengeluaran" style="padding:12px; text-align:center; border-radius:10px; border:2px solid {% if jenis_default == 'PENGELUARAN' %}var(--danger){% else %}var(--border-color){% endif %}; background:{% if jenis_default == 'PENGELUARAN' %}var(--danger-light){% else %}#fff{% endif %}; font-weight:700; color:{% if jenis_default == 'PENGELUARAN' %}var(--danger){% else %}var(--text-secondary){% endif %};">
+                        💸 Pengeluaran
+                    </div>
+                </label>
+
+                <label style="flex:1; cursor:pointer;">
+                    <input type="radio" name="jenis" value="PEMASUKAN" id="radioPemasukan" {% if jenis_default == 'PEMASUKAN' %}checked{% endif %} style="display:none;">
+                    <div id="tabPemasukan" style="padding:12px; text-align:center; border-radius:10px; border:2px solid {% if jenis_default == 'PEMASUKAN' %}var(--success){% else %}var(--border-color){% endif %}; background:{% if jenis_default == 'PEMASUKAN' %}var(--success-light){% else %}#fff{% endif %}; font-weight:700; color:{% if jenis_default == 'PEMASUKAN' %}var(--success){% else %}var(--text-secondary){% endif %};">
+                        💰 Pemasukan
+                    </div>
+                </label>
+            </div>
+
+            <div class="form-row">
+                <div class="form-col">
+                    <div class="form-group">
+                        <label class="form-label" for="tanggalInput">Tanggal Transaksi</label>
+                        <input type="date" name="tanggal" id="tanggalInput" class="form-control" value="{{ tanggal_hari_ini }}" required>
+                    </div>
+                </div>
+                <div class="form-col">
+                    <div class="form-group">
+                        <label class="form-label" for="akunSelect">Pilih Akun</label>
+                        <select name="akun" id="akunSelect" class="form-select" required>
+                            <option value="">-- Pilih Akun --</option>
+                            {% for a in daftar_akun %}
+                            <option value="{{ a.id_akun }}" data-saldo="{{ a.saldo }}" data-nama="{{ a.nama_akun }}">
+                                {{ a.nama_akun }} ({{ a.jenis.value }}) - Saldo: Rp {{ a.saldo|floatformat:0 }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-col">
+                    <div class="form-group">
+                        <label class="form-label" for="kategoriSelect">Kategori</label>
+                        <select name="kategori" id="kategoriSelect" class="form-select" required>
+                            <option value="">-- Pilih Kategori --</option>
+                            <!-- Kategori Pengeluaran -->
+                            <optgroup label="Pengeluaran" id="groupPengeluaran">
+                                {% for k in kategori_pengeluaran %}
+                                <option value="{{ k.id_kategori }}" data-jenis="PENGELUARAN">{{ k.get_nama }}</option>
+                                {% endfor %}
+                            </optgroup>
+                            <!-- Kategori Pemasukan -->
+                            <optgroup label="Pemasukan" id="groupPemasukan">
+                                {% for k in kategori_pemasukan %}
+                                <option value="{{ k.id_kategori }}" data-jenis="PEMASUKAN">{{ k.get_nama }}</option>
+                                {% endfor %}
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-col">
+                    <div class="form-group">
+                        <label class="form-label" for="nominalInput">Nominal (Rp)</label>
+                        <input type="number" step="any" min="1" name="nominal" id="nominalInput" class="form-control" placeholder="Contoh: 25000" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="keteranganInput">Keterangan / Catatan</label>
+                <input type="text" name="keterangan" id="keteranganInput" class="form-control" placeholder="Contoh: Makan siang, Ojek online, Gaji, dll.">
+            </div>
+
+            <div style="display:flex; gap:12px; margin-top:28px;">
+                <button type="submit" id="btnSubmit" class="btn btn-danger btn-lg" style="flex:1;">
+                    Simpan Transaksi
+                </button>
+                <a href="{% url 'dompetku:dashboard' %}" class="btn btn-outline btn-lg">
+                    Batal
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Kolom Kanan: Ringkasan Akun & Validasi Realtime (Gambar 4.3) -->
+    <div class="card" style="align-self: flex-start;">
+        <div class="card-header">
+            <div class="card-title">
+                <span>💳</span> Ringkasan Akun
+            </div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+            <div class="stat-label">Akun Terpilih</div>
+            <div id="ringkasanNamaAkun" style="font-weight:700; font-size:16px; color:var(--text-primary);">- Belum Dipilih -</div>
+        </div>
+
+        <div style="margin-bottom:18px;">
+            <div class="stat-label">Saldo Saat Ini</div>
+            <div id="ringkasanSaldoSaatIni" style="font-weight:700; font-size:20px; color:var(--text-primary);">Rp 0</div>
+        </div>
+
+        <div style="margin-bottom:20px; padding:14px; background:#f8fafc; border-radius:10px; border:1px solid var(--border-color);">
+            <div class="stat-label">Saldo Setelah Transaksi</div>
+            <div id="ringkasanSaldoSetelah" style="font-weight:800; font-size:22px; color:var(--primary);">Rp 0</div>
+        </div>
+
+        <!-- Peringatan Saldo Negatif Sesuai Gambar 4.3 -->
+        <div id="boxPeringatanSaldo" style="background:var(--danger-light); border:1px solid #fecaca; border-radius:8px; padding:12px; font-size:12px; color:#991b1b; line-height:1.4;">
+            <strong>Ketentuan Sistem:</strong> Saldo tidak boleh negatif. Nominal transaksi ditolak jika melebihi saldo akun.
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const radioPengeluaran = document.getElementById('radioPengeluaran');
+    const radioPemasukan = document.getElementById('radioPemasukan');
+    const tabPengeluaran = document.getElementById('tabPengeluaran');
+    const tabPemasukan = document.getElementById('tabPemasukan');
+    const groupPengeluaran = document.getElementById('groupPengeluaran');
+    const groupPemasukan = document.getElementById('groupPemasukan');
+    const kategoriSelect = document.getElementById('kategoriSelect');
+    const btnSubmit = document.getElementById('btnSubmit');
+
+    const akunSelect = document.getElementById('akunSelect');
+    const nominalInput = document.getElementById('nominalInput');
+    const ringkasanNamaAkun = document.getElementById('ringkasanNamaAkun');
+    const ringkasanSaldoSaatIni = document.getElementById('ringkasanSaldoSaatIni');
+    const ringkasanSaldoSetelah = document.getElementById('ringkasanSaldoSetelah');
+
+    function updateFormMode() {
+        const isPengeluaran = radioPengeluaran.checked;
+
+        if (isPengeluaran) {
+            tabPengeluaran.style.borderColor = 'var(--danger)';
+            tabPengeluaran.style.backgroundColor = 'var(--danger-light)';
+            tabPengeluaran.style.color = 'var(--danger)';
+
+            tabPemasukan.style.borderColor = 'var(--border-color)';
+            tabPemasukan.style.backgroundColor = '#fff';
+            tabPemasukan.style.color = 'var(--text-secondary)';
+
+            groupPengeluaran.style.display = '';
+            groupPemasukan.style.display = 'none';
+
+            btnSubmit.className = 'btn btn-danger btn-lg';
+            btnSubmit.innerText = 'Simpan Pengeluaran';
+        } else {
+            tabPemasukan.style.borderColor = 'var(--success)';
+            tabPemasukan.style.backgroundColor = 'var(--success-light)';
+            tabPemasukan.style.color = 'var(--success)';
+
+            tabPengeluaran.style.borderColor = 'var(--border-color)';
+            tabPengeluaran.style.backgroundColor = '#fff';
+            tabPengeluaran.style.color = 'var(--text-secondary)';
+
+            groupPengeluaran.style.display = 'none';
+            groupPemasukan.style.display = '';
+
+            btnSubmit.className = 'btn btn-success btn-lg';
+            btnSubmit.innerText = 'Simpan Pemasukan';
+        }
+
+        // Reset pilihan kategori jika tidak sesuai kelompok
+        const selectedOpt = kategoriSelect.selectedOptions[0];
+        if (selectedOpt && selectedOpt.dataset.jenis) {
+            const expected = isPengeluaran ? 'PENGELUARAN' : 'PEMASUKAN';
+            if (selectedOpt.dataset.jenis !== expected) {
+                kategoriSelect.value = '';
+            }
+        }
+
+        updateCalculations();
+    }
+
+    function updateCalculations() {
+        const selectedOpt = akunSelect.selectedOptions[0];
+        const nominal = parseFloat(nominalInput.value) || 0;
+        const isPengeluaran = radioPengeluaran.checked;
+
+        if (selectedOpt && selectedOpt.value) {
+            const saldo = parseFloat(selectedOpt.dataset.saldo) || 0;
+            const nama = selectedOpt.dataset.nama || '';
+
+            ringkasanNamaAkun.innerText = nama;
+            ringkasanSaldoSaatIni.innerText = 'Rp ' + saldo.toLocaleString('id-ID');
+
+            let projected = isPengeluaran ? (saldo - nominal) : (saldo + nominal);
+            ringkasanSaldoSetelah.innerText = 'Rp ' + projected.toLocaleString('id-ID');
+
+            if (isPengeluaran && nominal > saldo) {
+                ringkasanSaldoSetelah.style.color = 'var(--danger)';
+            } else {
+                ringkasanSaldoSetelah.style.color = 'var(--primary)';
+            }
+        } else {
+            ringkasanNamaAkun.innerText = '- Belum Dipilih -';
+            ringkasanSaldoSaatIni.innerText = 'Rp 0';
+            ringkasanSaldoSetelah.innerText = 'Rp 0';
+            ringkasanSaldoSetelah.style.color = 'var(--primary)';
+        }
+    }
+
+    radioPengeluaran.addEventListener('change', updateFormMode);
+    radioPemasukan.addEventListener('change', updateFormMode);
+    akunSelect.addEventListener('change', updateCalculations);
+    nominalInput.addEventListener('input', updateCalculations);
+
+    // Initial run
+    updateFormMode();
+    if (akunSelect.options.length > 1) {
+        akunSelect.selectedIndex = 1;
+        updateCalculations();
+    }
+});
+</script>
+{% endblock %}

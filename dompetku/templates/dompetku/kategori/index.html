@@ -1,0 +1,172 @@
+{% extends 'dompetku/base.html' %}
+
+{% block title %}Kelola Kategori - DompetKu{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-title">
+        <h2>Kelola Kategori</h2>
+        <p>Kategori digunakan untuk mengelompokkan pos pemasukan dan pengeluaran</p>
+    </div>
+    <div class="header-actions">
+        <button type="button" class="btn btn-primary" onclick="openModal('modalTambahKategori')">
+            <span>+</span> Tambah Kategori
+        </button>
+    </div>
+</div>
+
+<div class="grid-cols-2">
+    <!-- Kolom Kategori Pengeluaran -->
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div class="card-header" style="padding:16px 20px; margin-bottom:0; background:#fff1f2;">
+            <div class="card-title" style="color:var(--danger);">
+                <span>💸</span> Kategori Pengeluaran
+            </div>
+            <span class="badge badge-danger">{{ kategori_pengeluaran|length }} Kategori</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Nama Kategori</th>
+                        <th style="text-align:center;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for k in kategori_pengeluaran %}
+                    <tr>
+                        <td style="font-weight:600;">{{ k.get_nama }}</td>
+                        <td style="text-align:center; white-space:nowrap;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="editKategori('{{ k.id_kategori }}', '{{ k.get_nama }}')">
+                                ✏️ Ubah
+                            </button>
+                            <form method="POST" action="{% url 'dompetku:kategori_hapus' k.id_kategori %}" style="display:inline;" onsubmit="return confirm('Hapus kategori ini?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;">
+                                    🗑️ Hapus
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="text-align:center; padding:20px; color:var(--text-muted);">Belum ada kategori pengeluaran.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Kolom Kategori Pemasukan -->
+    <div class="card" style="padding:0; overflow:hidden;">
+        <div class="card-header" style="padding:16px 20px; margin-bottom:0; background:#ecfdf5;">
+            <div class="card-title" style="color:var(--success);">
+                <span>💰</span> Kategori Pemasukan
+            </div>
+            <span class="badge badge-success">{{ kategori_pemasukan|length }} Kategori</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Nama Kategori</th>
+                        <th style="text-align:center;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for k in kategori_pemasukan %}
+                    <tr>
+                        <td style="font-weight:600;">{{ k.get_nama }}</td>
+                        <td style="text-align:center; white-space:nowrap;">
+                            <button type="button" class="btn btn-outline btn-sm" onclick="editKategori('{{ k.id_kategori }}', '{{ k.get_nama }}')">
+                                ✏️ Ubah
+                            </button>
+                            <form method="POST" action="{% url 'dompetku:kategori_hapus' k.id_kategori %}" style="display:inline;" onsubmit="return confirm('Hapus kategori ini?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;">
+                                    🗑️ Hapus
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="2" style="text-align:center; padding:20px; color:var(--text-muted);">Belum ada kategori pemasukan.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah Kategori -->
+<div class="modal-backdrop" id="modalTambahKategori">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Tambah Kategori Baru</h3>
+            <button type="button" class="modal-close" onclick="closeModal('modalTambahKategori')">&times;</button>
+        </div>
+        <form method="POST" action="{% url 'dompetku:kategori_tambah' %}">
+            {% csrf_token %}
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="inputNamaKategori">Nama Kategori</label>
+                    <input type="text" name="nama" id="inputNamaKategori" class="form-control" placeholder="Contoh: Kesehatan, Investasi, dll." required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="selectJenisKategori">Jenis Kategori</label>
+                    <select name="jenis" id="selectJenisKategori" class="form-select" required>
+                        {% for j in jenis_kategori_choices %}
+                        <option value="{{ j }}">{{ j }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('modalTambahKategori')">Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Kategori</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Ubah Kategori -->
+<div class="modal-backdrop" id="modalUbahKategori">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Ubah Kategori</h3>
+            <button type="button" class="modal-close" onclick="closeModal('modalUbahKategori')">&times;</button>
+        </div>
+        <form method="POST" id="formUbahKategori" action="">
+            {% csrf_token %}
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="editNamaKategori">Nama Kategori</label>
+                    <input type="text" name="nama" id="editNamaKategori" class="form-control" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('modalUbahKategori')">Batal</button>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editKategori(id, nama) {
+    const form = document.getElementById('formUbahKategori');
+    const inputNama = document.getElementById('editNamaKategori');
+    if (form && inputNama) {
+        form.action = `/kategori/${id}/ubah/`;
+        inputNama.value = nama;
+        openModal('modalUbahKategori');
+    }
+}
+</script>
+{% endblock %}
