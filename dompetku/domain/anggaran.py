@@ -81,3 +81,4 @@ class Anggaran:
 
     def __repr__(self) -> str:
         return f"<Anggaran {self.__kategori.get_nama()} {self.__bulan}/{self.__tahun}: Rp {self.__batas:,.2f}>"
+

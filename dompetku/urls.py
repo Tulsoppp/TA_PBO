@@ -37,3 +37,4 @@ urlpatterns = [
     path('laporan/', views.laporan_view, name='laporan'),
     path('laporan/ekspor/', views.laporan_ekspor_csv_view, name='laporan_ekspor'),
 ]
+

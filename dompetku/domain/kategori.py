@@ -42,3 +42,4 @@ class Kategori:
 
     def __repr__(self) -> str:
         return f"<Kategori {self.__nama} ({self.__jenis.value})>"
+

@@ -136,3 +136,4 @@ class DompetKuViewsTests(TestCase):
         content = response.content.decode('utf-8')
         self.assertIn('LAPORAN KEUANGAN BULANAN - DOMPETKU', content)
         self.assertIn('RINGKASAN', content)
+

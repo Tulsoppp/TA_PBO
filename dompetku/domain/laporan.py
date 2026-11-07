@@ -112,3 +112,4 @@ class Laporan:
                 t.keterangan,
                 f"Rp {t.nominal:,.2f}"
             ])
+

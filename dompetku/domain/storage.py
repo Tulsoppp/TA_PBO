@@ -263,3 +263,4 @@ class PenyimpananData:
         # Simpan ke SQLite
         self.simpan(pengelola)
         return pengelola
+

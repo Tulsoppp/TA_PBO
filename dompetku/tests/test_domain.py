@@ -170,3 +170,4 @@ class DomainOOPTests(TestCase):
         self.assertIn(kat_makan.id_kategori, ringkasan)
         self.assertEqual(ringkasan[kat_makan.id_kategori]["total"], 800000)
         self.assertEqual(ringkasan[kat_makan.id_kategori]["persentase"], 64.0)
+

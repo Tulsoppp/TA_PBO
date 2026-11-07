@@ -94,3 +94,4 @@ class Akun:
 
     def __repr__(self) -> str:
         return f"<Akun {self.__nama_akun} ({self.__jenis.value}): Rp {self.__saldo:,.2f}>"
+

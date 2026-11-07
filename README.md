@@ -104,3 +104,4 @@ python manage.py test
 | **Laporan Bulanan** | `/laporan/` | KF-15 (Rekapitulasi Bulanan & Kategori) |
 | **Ekspor CSV** | `/laporan/ekspor/` | KF-16 (Unduh Laporan Format CSV) |
 | **Keluar (Kunci)** | `/logout/` | Menutup sesi aktif |
+

@@ -247,3 +247,4 @@ class PengelolaKeuangan:
         Membuat objek Laporan untuk periode bulan dan tahun yang ditentukan.
         """
         return Laporan(bulan, tahun, self.get_semua_transaksi())
+

@@ -8,3 +8,4 @@ class JenisAkun(Enum):
 class JenisKategori(Enum):
     PEMASUKAN = "PEMASUKAN"
     PENGELUARAN = "PENGELUARAN"
+

@@ -109,3 +109,4 @@ class Pengeluaran(Transaksi):
 
     def get_jenis(self) -> str:
         return "PENGELUARAN"
+
