@@ -50,6 +50,9 @@
                 <a href="{% url 'dompetku:anggaran' %}" class="nav-item {% if request.resolver_match.url_name == 'anggaran' %}active{% endif %}">
                     <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
                     <span>Anggaran</span>
+                    {% if jumlah_notifikasi > 0 %}
+                    <span class="badge badge-warning" style="margin-left:auto; font-size:10px; padding:2px 6px; font-weight:700;">{{ jumlah_notifikasi }}!</span>
+                    {% endif %}
                 </a>
                 <a href="{% url 'dompetku:laporan' %}" class="nav-item {% if request.resolver_match.url_name == 'laporan' %}active{% endif %}">
                     <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
@@ -86,10 +89,80 @@
             <!-- Mobile Topbar -->
             <div class="topbar-mobile">
                 <div style="font-weight:700; font-size:18px;">💳 DompetKu</div>
-                <button id="mobileMenuToggle" class="mobile-toggle" aria-label="Buka Menu">
-                    <svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-                </button>
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <button type="button" id="notifBellMobileBtn" style="background:transparent; border:none; font-size:20px; color:#fff; cursor:pointer; position:relative;">
+                        🔔
+                        {% if jumlah_notifikasi > 0 %}
+                        <span style="position:absolute; top:-4px; right:-6px; background:var(--danger); color:#fff; border-radius:9999px; font-size:10px; font-weight:800; min-width:16px; height:16px; display:flex; align-items:center; justify-content:center;">
+                            {{ jumlah_notifikasi }}
+                        </span>
+                        {% endif %}
+                    </button>
+                    <button id="mobileMenuToggle" class="mobile-toggle" aria-label="Buka Menu">
+                        <svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+                    </button>
+                </div>
             </div>
+
+            <!-- Header Desktop dengan Lonceng Notifikasi Peringatan Anggaran -->
+            <header style="background:#fff; border-bottom:1px solid var(--border-color); padding:10px 36px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="font-size:13px; color:var(--text-secondary); font-weight:500;">
+                    Sistem Manajemen Keuangan Pribadi &bull; <strong>DompetKu</strong>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <!-- Lonceng Notifikasi -->
+                    <div style="position:relative;">
+                        <button type="button" id="notifBellBtn" title="Notifikasi Peringatan Anggaran" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:50%; width:38px; height:38px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; transition:all 0.15s; position:relative;">
+                            🔔
+                            {% if jumlah_notifikasi > 0 %}
+                            <span style="position:absolute; top:-3px; right:-3px; background:var(--danger); color:#fff; border-radius:9999px; font-size:10px; font-weight:800; min-width:18px; height:18px; padding:0 3px; display:flex; align-items:center; justify-content:center; border:2px solid #fff;">
+                                {{ jumlah_notifikasi }}
+                            </span>
+                            {% endif %}
+                        </button>
+
+                        <!-- Panel Dropdown Notifikasi -->
+                        <div id="notifDropdown" style="display:none; position:absolute; right:0; top:46px; width:340px; background:#fff; border-radius:12px; box-shadow:var(--shadow-lg); border:1px solid var(--border-color); z-index:1000; overflow:hidden;">
+                            <div style="padding:14px 18px; border-bottom:1px solid var(--border-color); font-weight:700; font-size:14px; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                                <span>Pemberitahuan Anggaran</span>
+                                {% if jumlah_notifikasi > 0 %}
+                                <span class="badge badge-warning">{{ jumlah_notifikasi }} Terlampaui</span>
+                                {% else %}
+                                <span class="badge badge-success">Aman</span>
+                                {% endif %}
+                            </div>
+
+                            <div style="max-height:260px; overflow-y:auto;">
+                                {% if jumlah_notifikasi > 0 %}
+                                    {% for n in notifikasi_anggaran %}
+                                    <a href="{% url 'dompetku:anggaran' %}" style="display:block; padding:12px 16px; border-bottom:1px solid #f1f5f9; text-decoration:none; color:inherit; background:#fffbeb;">
+                                        <div style="font-weight:700; color:#92400e; font-size:13px; display:flex; justify-content:space-between;">
+                                            <span>⚠️ {{ n.kategori }}</span>
+                                            <span>{{ n.persentase }}%</span>
+                                        </div>
+                                        <div style="font-size:12px; color:#b45309; margin-top:2px;">
+                                            Terpakai: Rp {{ n.terpakai|floatformat:0 }} (Batas: Rp {{ n.batas|floatformat:0 }})
+                                        </div>
+                                        <div style="font-size:11px; color:#dc2626; margin-top:3px; font-weight:600;">
+                                            Melampaui batas sebesar: +Rp {{ n.lebih|floatformat:0 }}
+                                        </div>
+                                    </a>
+                                    {% endfor %}
+                                {% else %}
+                                    <div style="padding:24px 16px; text-align:center; color:var(--text-muted); font-size:13px;">
+                                        ✅ Tidak ada batas anggaran yang terlampaui saat ini.
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div style="padding:10px; background:#f8fafc; border-top:1px solid var(--border-color); text-align:center;">
+                                <a href="{% url 'dompetku:anggaran' %}" style="font-size:12px; color:var(--primary); text-decoration:none; font-weight:600;">Lihat Detail di Halaman Anggaran →</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
 
             <div class="content-container">
                 <!-- Pesan Notifikasi (Django Messages) -->

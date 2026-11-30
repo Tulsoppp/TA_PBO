@@ -90,5 +90,34 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+
+    // 4. Lonceng Notifikasi Dropdown
+    const notifBellBtn = document.getElementById('notifBellBtn');
+    const notifBellMobileBtn = document.getElementById('notifBellMobileBtn');
+    const notifDropdown = document.getElementById('notifDropdown');
+
+    function toggleNotifDropdown(e) {
+        e.stopPropagation();
+        if (notifDropdown) {
+            const isVisible = notifDropdown.style.display === 'block';
+            notifDropdown.style.display = isVisible ? 'none' : 'block';
+        }
+    }
+
+    if (notifBellBtn) {
+        notifBellBtn.addEventListener('click', toggleNotifDropdown);
+    }
+    if (notifBellMobileBtn) {
+        notifBellMobileBtn.addEventListener('click', toggleNotifDropdown);
+    }
+
+    // Tutup dropdown notifikasi saat klik di luar
+    document.addEventListener('click', (e) => {
+        if (notifDropdown && notifDropdown.style.display === 'block') {
+            if (!notifDropdown.contains(e.target) && e.target !== notifBellBtn && e.target !== notifBellMobileBtn) {
+                notifDropdown.style.display = 'none';
+            }
+        }
+    });
 });
 

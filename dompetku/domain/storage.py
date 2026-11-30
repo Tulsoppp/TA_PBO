@@ -108,7 +108,21 @@ class PenyimpananData:
                     tahun=ang_model.tahun,
                     id_anggaran=ang_model.id_anggaran
                 )
-                pengelola.daftar_anggaran.append(anggaran)
+                pengelola.tambah_anggaran(anggaran)
+
+        # Pulihkan anggaran default jika kosong karena pemuatan sebelumnya
+        if not pengelola.daftar_anggaran:
+            now = datetime.now()
+            kat_makan = next((k for k in pengelola.daftar_kategori if k.get_nama() == "Makan"), None)
+            kat_trans = next((k for k in pengelola.daftar_kategori if k.get_nama() == "Transport"), None)
+            kat_hibur = next((k for k in pengelola.daftar_kategori if k.get_nama() == "Hiburan"), None)
+            if kat_makan:
+                pengelola.atur_anggaran(kat_makan, 800000.0, now.month, now.year)
+            if kat_trans:
+                pengelola.atur_anggaran(kat_trans, 450000.0, now.month, now.year)
+            if kat_hibur:
+                pengelola.atur_anggaran(kat_hibur, 300000.0, now.month, now.year)
+            self.simpan(pengelola)
 
         return pengelola
 

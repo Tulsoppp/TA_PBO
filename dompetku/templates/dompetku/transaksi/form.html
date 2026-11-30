@@ -15,13 +15,21 @@
 
 <!-- Pesan Peringatan Anggaran Terlampaui (KF-12, Gambar 4.3) -->
 {% if pesan_peringatan_anggaran %}
-<div class="alert alert-warning">
+<div class="alert alert-warning" id="serverWarningAnggaran">
     <span class="alert-icon">⚠️</span>
     <div>
         <strong>Peringatan Anggaran:</strong> {{ pesan_peringatan_anggaran }}
     </div>
 </div>
 {% endif %}
+
+<!-- Banner Peringatan Interaktif Realtime (Gambar 4.3) -->
+<div class="alert alert-warning" id="liveWarningAnggaran" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-left:5px solid var(--warning);">
+    <span class="alert-icon">⚠️</span>
+    <div id="liveWarningText">
+        <strong>Peringatan:</strong> Pengeluaran ini akan melampaui anggaran kategori!
+    </div>
+</div>
 
 <!-- Pesan Penolakan Saldo Kurang (KF-08, Gambar 4.3) -->
 {% if pesan_error_saldo %}
@@ -86,8 +94,10 @@
                             <option value="">-- Pilih Kategori --</option>
                             <!-- Kategori Pengeluaran -->
                             <optgroup label="Pengeluaran" id="groupPengeluaran">
-                                {% for k in kategori_pengeluaran %}
-                                <option value="{{ k.id_kategori }}" data-jenis="PENGELUARAN">{{ k.get_nama }}</option>
+                                {% for item in kategori_anggaran_info %}
+                                <option value="{{ item.kategori.id_kategori }}" data-jenis="PENGELUARAN" data-nama="{{ item.kategori.get_nama }}" data-batas="{{ item.batas|floatformat:0 }}" data-terpakai="{{ item.terpakai|floatformat:0 }}" data-ada="{% if item.ada_anggaran %}1{% else %}0{% endif %}">
+                                    {{ item.kategori.get_nama }} {% if item.ada_anggaran %}(Batas: Rp {{ item.batas|floatformat:0 }}){% endif %}
+                                </option>
                                 {% endfor %}
                             </optgroup>
                             <!-- Kategori Pemasukan -->
@@ -244,12 +254,34 @@ document.addEventListener('DOMContentLoaded', () => {
             ringkasanSaldoSetelah.innerText = 'Rp 0';
             ringkasanSaldoSetelah.style.color = 'var(--primary)';
         }
+
+        // Validasi Peringatan Anggaran Realtime (Gambar 4.3)
+        const liveWarning = document.getElementById('liveWarningAnggaran');
+        const liveWarningText = document.getElementById('liveWarningText');
+        const katOpt = kategoriSelect.selectedOptions[0];
+
+        if (isPengeluaran && katOpt && katOpt.dataset.ada === '1') {
+            const batas = parseFloat(katOpt.dataset.batas) || 0;
+            const terpakai = parseFloat(katOpt.dataset.terpakai) || 0;
+            const katNama = katOpt.dataset.nama || katOpt.text;
+            const proyeksi = terpakai + nominal;
+
+            if (batas > 0 && proyeksi > batas) {
+                liveWarning.style.display = 'flex';
+                liveWarningText.innerHTML = `<strong>Peringatan:</strong> anggaran kategori ${katNama} terlampaui (Rp ${proyeksi.toLocaleString('id-ID')} dari Rp ${batas.toLocaleString('id-ID')}).`;
+            } else {
+                liveWarning.style.display = 'none';
+            }
+        } else {
+            if (liveWarning) liveWarning.style.display = 'none';
+        }
     }
 
     radioPengeluaran.addEventListener('change', updateFormMode);
     radioPemasukan.addEventListener('change', updateFormMode);
     akunSelect.addEventListener('change', updateCalculations);
     nominalInput.addEventListener('input', updateCalculations);
+    kategoriSelect.addEventListener('change', updateCalculations);
 
     // Initial run
     updateFormMode();

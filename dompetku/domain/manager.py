@@ -40,6 +40,9 @@ class PengelolaKeuangan:
     def daftar_anggaran(self) -> List[Anggaran]:
         return list(self.__daftar_anggaran)
 
+    def tambah_anggaran(self, anggaran: Anggaran) -> None:
+        self.__daftar_anggaran.append(anggaran)
+
     # --- Manajemen Akun ---
     def tambah_akun(self, akun: Akun) -> None:
         self.__daftar_akun.append(akun)
@@ -221,15 +224,34 @@ class PengelolaKeuangan:
         self.__daftar_anggaran.append(baru)
         return baru
 
-    def get_anggaran(self, kategori: Kategori, bulan: int, tahun: int) -> Optional[Anggaran]:
+    def get_anggaran(self, kategori, bulan: int, tahun: int) -> Optional[Anggaran]:
+        kat_id = kategori if isinstance(kategori, str) else kategori.id_kategori
         for ang in self.__daftar_anggaran:
             if (
-                ang.kategori.id_kategori == kategori.id_kategori and
+                ang.kategori.id_kategori == kat_id and
                 ang.bulan == bulan and
                 ang.tahun == tahun
             ):
                 return ang
         return None
+
+    def get_anggaran_terlampaui(self, bulan: int, tahun: int) -> List[dict]:
+        semua_transaksi = self.get_semua_transaksi()
+        hasil = []
+        for ang in self.__daftar_anggaran:
+            if ang.bulan == bulan and ang.tahun == tahun:
+                if ang.is_melebihi(semua_transaksi):
+                    terpakai = ang.hitung_terpakai(semua_transaksi)
+                    hasil.append({
+                        'anggaran': ang,
+                        'kategori': ang.kategori.get_nama(),
+                        'id_kategori': ang.kategori.id_kategori,
+                        'batas': ang.batas,
+                        'terpakai': terpakai,
+                        'lebih': terpakai - ang.batas,
+                        'persentase': ang.persentase_terpakai(semua_transaksi)
+                    })
+        return hasil
 
     def hapus_anggaran(self, id_anggaran: str) -> bool:
         for i, ang in enumerate(self.__daftar_anggaran):

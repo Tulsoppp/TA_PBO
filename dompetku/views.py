@@ -388,6 +388,22 @@ def transaksi_tambah_view(request):
     pesan_peringatan_anggaran = None
     pesan_error_saldo = None
 
+    now = datetime.now()
+    kategori_pengeluaran = [k for k in pengelola.daftar_kategori if k.get_jenis() == JenisKategori.PENGELUARAN]
+    kategori_anggaran_info = []
+    for k in kategori_pengeluaran:
+        ang = pengelola.get_anggaran(k, now.month, now.year)
+        terpakai = ang.hitung_terpakai(pengelola.get_semua_transaksi()) if ang else 0.0
+        batas = ang.batas if ang else 0.0
+        kategori_anggaran_info.append({
+            'kategori': k,
+            'batas': batas,
+            'terpakai': terpakai,
+            'sisa': batas - terpakai if batas > 0 else 0,
+            'ada_anggaran': ang is not None,
+            'melebihi': terpakai > batas if ang else False
+        })
+
     if request.method == 'POST':
         jenis = request.POST.get('jenis', 'PENGELUARAN').upper()
         nominal_str = request.POST.get('nominal', '0').strip()
@@ -462,7 +478,8 @@ def transaksi_tambah_view(request):
         'jenis_default': jenis_default,
         'daftar_akun': pengelola.daftar_akun,
         'kategori_pemasukan': [k for k in pengelola.daftar_kategori if k.get_jenis() == JenisKategori.PEMASUKAN],
-        'kategori_pengeluaran': [k for k in pengelola.daftar_kategori if k.get_jenis() == JenisKategori.PENGELUARAN],
+        'kategori_pengeluaran': kategori_pengeluaran,
+        'kategori_anggaran_info': kategori_anggaran_info,
         'tanggal_hari_ini': date.today().strftime("%Y-%m-%d"),
         'pesan_peringatan_anggaran': pesan_peringatan_anggaran,
         'pesan_error_saldo': pesan_error_saldo,
