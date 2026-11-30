@@ -254,10 +254,16 @@ def akun_ubah_view(request, id_akun):
     if request.method == 'POST':
         nama_akun = request.POST.get('nama_akun', '').strip()
         jenis_str = request.POST.get('jenis', '').strip()
+        saldo_str = request.POST.get('saldo', '').strip()
 
         try:
-            jenis = JenisAkun(jenis_str)
-            pengelola.ubah_akun(id_akun, nama_akun, jenis)
+            jenis = JenisAkun(jenis_str) if jenis_str else None
+            saldo_baru = float(saldo_str) if saldo_str != '' else None
+            if saldo_baru is not None and saldo_baru < 0:
+                messages.error(request, "Saldo tidak boleh bernilai negatif.")
+                return redirect('dompetku:akun_list')
+
+            pengelola.ubah_akun(id_akun, nama_akun, jenis, saldo_baru)
             storage.simpan(pengelola)
             messages.success(request, f"Akun '{nama_akun}' berhasil diperbarui.")
         except Exception as e:

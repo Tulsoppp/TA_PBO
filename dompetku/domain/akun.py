@@ -79,6 +79,20 @@ class Akun:
         self.__saldo -= float(nominal)
         return True
 
+    def atur_saldo(self, saldo_baru: float) -> None:
+        """
+        Menyesuaikan saldo ke nilai baru dengan tetap memvalidasi bahwa saldo tidak boleh negatif.
+        Menggunakan method tambah_saldo dan kurangi_saldo untuk menjaga enkapsulasi.
+        """
+        if saldo_baru < 0:
+            raise ValueError("Saldo tidak boleh negatif")
+        saldo_target = float(saldo_baru)
+        selisih = saldo_target - self.__saldo
+        if selisih > 0:
+            self.tambah_saldo(selisih)
+        elif selisih < 0:
+            self.kurangi_saldo(abs(selisih))
+
     def tambah_transaksi(self, t: 'Transaksi') -> None:
         self.__daftar_transaksi.append(t)
 

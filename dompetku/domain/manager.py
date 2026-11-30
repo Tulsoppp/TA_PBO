@@ -50,13 +50,21 @@ class PengelolaKeuangan:
                 return a
         return None
 
-    def ubah_akun(self, id_akun: str, nama_baru: str, jenis_baru: Optional[JenisAkun] = None) -> bool:
+    def ubah_akun(
+        self,
+        id_akun: str,
+        nama_baru: str,
+        jenis_baru: Optional[JenisAkun] = None,
+        saldo_baru: Optional[float] = None
+    ) -> bool:
         akun = self.get_akun(id_akun)
         if not akun:
             return False
         akun.nama_akun = nama_baru
         if jenis_baru:
             akun.jenis = jenis_baru
+        if saldo_baru is not None:
+            akun.atur_saldo(saldo_baru)
         return True
 
     def hapus_akun(self, id_akun: str) -> bool:

@@ -44,7 +44,7 @@
                         <span class="badge badge-info">{{ item.jumlah_transaksi }} transaksi</span>
                     </td>
                     <td style="text-align:center; white-space:nowrap;">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="editAkun('{{ item.akun.id_akun }}', '{{ item.akun.nama_akun }}', '{{ item.akun.jenis.value }}')">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="editAkun('{{ item.akun.id_akun }}', '{{ item.akun.nama_akun }}', '{{ item.akun.jenis.value }}', '{{ item.akun.saldo|floatformat:0 }}')">
                             ✏️ Ubah
                         </button>
                         <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;" onclick="openModal('modalHapus_{{ item.akun.id_akun }}')">
@@ -148,6 +148,12 @@
                         {% endfor %}
                     </select>
                 </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="editSaldoAkun">Saldo Akun (Rp)</label>
+                    <input type="number" step="any" min="0" name="saldo" id="editSaldoAkun" class="form-control" required>
+                    <div class="form-help">Penyesuaian saldo divalidasi tidak boleh bernilai negatif (Enkapsulasi PBO).</div>
+                </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" onclick="closeModal('modalUbahAkun')">Batal</button>
@@ -160,15 +166,17 @@
 
 {% block extra_js %}
 <script>
-function editAkun(id, nama, jenis) {
+function editAkun(id, nama, jenis, saldo) {
     const form = document.getElementById('formUbahAkun');
     const inputNama = document.getElementById('editNamaAkun');
     const selectJenis = document.getElementById('editJenisAkun');
+    const inputSaldo = document.getElementById('editSaldoAkun');
 
-    if (form && inputNama && selectJenis) {
+    if (form && inputNama && selectJenis && inputSaldo) {
         form.action = `/akun/${id}/ubah/`;
         inputNama.value = nama;
         selectJenis.value = jenis;
+        inputSaldo.value = saldo ? saldo.replace(/,/g, '') : '0';
         openModal('modalUbahAkun');
     }
 }

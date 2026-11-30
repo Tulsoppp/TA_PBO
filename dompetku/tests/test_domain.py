@@ -69,6 +69,14 @@ class DomainOOPTests(TestCase):
         self.assertFalse(akun.kurangi_saldo(100000))
         self.assertEqual(akun.saldo, 40000)
 
+        # Penyesuaian saldo (atur_saldo)
+        akun.atur_saldo(100000)
+        self.assertEqual(akun.saldo, 100000)
+        akun.atur_saldo(25000)
+        self.assertEqual(akun.saldo, 25000)
+        with self.assertRaises(ValueError):
+            akun.atur_saldo(-500)
+
     def test_polymorphism_transaksi(self):
         """Uji konsep Inheritance & Polymorphism pada Pemasukan dan Pengeluaran."""
         akun = Akun("Bank", JenisAkun.BANK, saldo_awal=100000)
