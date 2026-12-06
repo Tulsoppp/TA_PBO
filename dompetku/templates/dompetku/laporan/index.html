@@ -1,182 +1,258 @@
 {% extends 'dompetku/base.html' %}
+{% load static %}
 
 {% block title %}Laporan Bulanan - DompetKu{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-title">
-        <h2>Laporan Bulanan</h2>
-        <p>Rekapitulasi total pemasukan, pengeluaran, dan alokasi per kategori</p>
+<div class="pagetitle">
+    <div class="pagetitle-main">
+        <h1>Laporan Bulanan</h1>
+        <p class="pagetitle-subtitle">Rekapitulasi pemasukan, pengeluaran, dan alokasi per kategori untuk {{ nama_bulan }} {{ tahun }}</p>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dompetku:dashboard' %}">Beranda</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Laporan Bulanan</li>
+            </ol>
+        </nav>
     </div>
     <div class="header-actions">
         <a href="{% url 'dompetku:laporan_ekspor' %}?bulan={{ bulan }}&tahun={{ tahun }}" class="btn btn-success">
-            <span>📥</span> Ekspor CSV
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>
+                <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
+            </svg>
+            <span>Ekspor CSV</span>
         </a>
     </div>
 </div>
 
-<!-- Filter Periode (Gambar 4.4) -->
-<div class="filter-card">
-    <form method="GET" action="{% url 'dompetku:laporan' %}" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
-        <div class="form-group" style="margin-bottom:0; min-width:180px;">
-            <label class="form-label">Pilih Bulan</label>
-            <select name="bulan" class="form-select">
-                {% for b_val, b_name in daftar_bulan %}
-                <option value="{{ b_val }}" {% if bulan == b_val %}selected{% endif %}>{{ b_name }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <div class="form-group" style="margin-bottom:0; min-width:140px;">
-            <label class="form-label">Pilih Tahun</label>
-            <select name="tahun" class="form-select">
-                {% for th in daftar_tahun %}
-                <option value="{{ th }}" {% if tahun == th %}selected{% endif %}>{{ th }}</option>
-                {% endfor %}
-            </select>
-        </div>
-
-        <button type="submit" class="btn btn-primary">
-            Tampilkan
-        </button>
-    </form>
-</div>
-
-<!-- 3 Kartu Ringkasan Sesuai Gambar 4.4 -->
-<div class="grid-cols-3">
-    <!-- Total Pemasukan -->
-    <div class="stat-card" style="border-top: 4px solid var(--success);">
-        <div class="stat-icon success" style="font-size:24px;">
-            ⬆️
-        </div>
-        <div class="stat-content">
-            <div class="stat-label">TOTAL PEMASUKAN</div>
-            <div class="stat-value" style="color:var(--success);">Rp {{ total_pemasukan|floatformat:0 }}</div>
-            <div class="stat-sub">{{ nama_bulan }} {{ tahun }}</div>
-        </div>
-    </div>
-
-    <!-- Total Pengeluaran -->
-    <div class="stat-card" style="border-top: 4px solid var(--danger);">
-        <div class="stat-icon danger" style="font-size:24px;">
-            ⬇️
-        </div>
-        <div class="stat-content">
-            <div class="stat-label">TOTAL PENGELUARAN</div>
-            <div class="stat-value" style="color:var(--danger);">Rp {{ total_pengeluaran|floatformat:0 }}</div>
-            <div class="stat-sub">{{ nama_bulan }} {{ tahun }}</div>
-        </div>
-    </div>
-
-    <!-- Selisih -->
-    <div class="stat-card" style="border-top: 4px solid var(--primary);">
-        <div class="stat-icon primary" style="font-size:24px;">
-            ⚖️
-        </div>
-        <div class="stat-content">
-            <div class="stat-label">SELISIH (ARUS KAS BERSIH)</div>
-            <div class="stat-value" style="color:{% if selisih >= 0 %}var(--primary){% else %}var(--danger){% endif %};">
-                Rp {{ selisih|floatformat:0 }}
+<!-- Filter Periode -->
+<div class="card">
+    <div class="card-body card-body-spaced">
+        <form method="GET" action="{% url 'dompetku:laporan' %}" style="display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap;">
+            <div class="form-group" style="margin-bottom:0; min-width:180px; flex:1; max-width:240px;">
+                <label class="form-label" for="laporanBulanSelect">Pilih Bulan</label>
+                <select id="laporanBulanSelect" name="bulan" class="form-select">
+                    {% for b_val, b_name in daftar_bulan %}
+                    <option value="{{ b_val }}" {% if bulan == b_val %}selected{% endif %}>{{ b_name }}</option>
+                    {% endfor %}
+                </select>
             </div>
-            <div class="stat-sub">Pemasukan dikurangi Pengeluaran</div>
+
+            <div class="form-group" style="margin-bottom:0; min-width:140px; flex:1; max-width:180px;">
+                <label class="form-label" for="laporanTahunSelect">Pilih Tahun</label>
+                <select id="laporanTahunSelect" name="tahun" class="form-select">
+                    {% for th in daftar_tahun %}
+                    <option value="{{ th }}" {% if tahun == th %}selected{% endif %}>{{ th }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Tampilkan
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- 3 Kartu Ringkasan KPI -->
+<section class="kpi-grid-3" aria-label="Ringkasan arus kas bulanan">
+    <div class="card info-card revenue-card" style="margin-bottom:0;">
+        <div class="card-body">
+            <h2 class="card-title">Total Pemasukan <span class="card-subtitle">| {{ nama_bulan }} {{ tahun }}</span></h2>
+            <div class="kpi-row">
+                <div class="card-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor">
+                        <path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/>
+                    </svg>
+                </div>
+                <div class="kpi-meta">
+                    <div class="kpi-value" style="color:var(--success-fg);">Rp {{ total_pemasukan|floatformat:0 }}</div>
+                    <div class="kpi-sub">Dana masuk periode terpilih</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card info-card danger-tone-card" style="margin-bottom:0;">
+        <div class="card-body">
+            <h2 class="card-title">Total Pengeluaran <span class="card-subtitle">| {{ nama_bulan }} {{ tahun }}</span></h2>
+            <div class="kpi-row">
+                <div class="card-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor">
+                        <path fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"/>
+                    </svg>
+                </div>
+                <div class="kpi-meta">
+                    <div class="kpi-value" style="color:var(--danger-fg);">Rp {{ total_pengeluaran|floatformat:0 }}</div>
+                    <div class="kpi-sub">Dana keluar periode terpilih</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card info-card sales-card" style="margin-bottom:0;">
+        <div class="card-body">
+            <h2 class="card-title">Arus Kas Bersih <span class="card-subtitle">| Selisih</span></h2>
+            <div class="kpi-row">
+                <div class="card-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"/>
+                    </svg>
+                </div>
+                <div class="kpi-meta">
+                    <div class="kpi-value" style="color:{% if selisih >= 0 %}var(--color-primary){% else %}var(--danger-fg){% endif %};">
+                        Rp {{ selisih|floatformat:0 }}
+                    </div>
+                    <div class="kpi-sub">Pemasukan dikurangi pengeluaran</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Grafik Pemasukan & Pengeluaran + Doughnut Pengeluaran Periode Terpilih -->
+<section class="grid-2" aria-label="Visualisasi laporan {{ nama_bulan }} {{ tahun }}">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Pemasukan dan Pengeluaran <span class="card-subtitle">| {{ nama_bulan }} {{ tahun }}</span></h2>
+        </div>
+        <div class="card-body card-body-spaced">
+            {% if chart_data.has_cashflow_data %}
+            <div id="cashflowChart"></div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-title">Belum ada arus kas pada {{ nama_bulan }} {{ tahun }}</div>
+                <p class="empty-state-desc">Pilih periode lain atau catat transaksi baru untuk melihat grafik mingguan.</p>
+                <a href="{% url 'dompetku:transaksi_tambah' %}" class="btn btn-primary btn-sm">Catat Transaksi</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Pengeluaran per Kategori <span class="card-subtitle">| {{ nama_bulan }} {{ tahun }}</span></h2>
+        </div>
+        <div class="card-body card-body-spaced">
+            {% if chart_data.has_expense_data %}
+            <div id="expenseDoughnutChart" class="doughnut-layout-wide"></div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-title">Belum ada pengeluaran pada {{ nama_bulan }} {{ tahun }}</div>
+                <p class="empty-state-desc">Grafik doughnut menampilkan porsi kategori saat ada transaksi pengeluaran di periode ini.</p>
+                <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PENGELUARAN" class="btn btn-danger btn-sm">Catat Pengeluaran</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Ringkasan Per Kategori -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Ringkasan per Kategori</h2>
+    </div>
+    <div class="card-body" style="padding:0;">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Kategori</th>
+                        <th>Jenis</th>
+                        <th class="text-right">Total (Rp)</th>
+                        <th class="text-right">Persentase</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in ringkasan_kategori %}
+                    <tr>
+                        <td style="font-weight:700; color:var(--color-navy);">{{ item.nama }}</td>
+                        <td>
+                            {% if item.jenis == 'PEMASUKAN' %}
+                            <span class="badge badge-success">Pemasukan</span>
+                            {% else %}
+                            <span class="badge badge-danger">Pengeluaran</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-right" style="font-weight:700;">
+                            Rp {{ item.total|floatformat:0 }}
+                        </td>
+                        <td class="text-right" style="font-weight:600;">
+                            {{ item.persentase }}%
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">
+                            <div class="empty-state">
+                                <div class="empty-state-title">Tidak ada transaksi pada periode {{ nama_bulan }} {{ tahun }}</div>
+                                <p class="empty-state-desc">Pilih bulan lain atau catat transaksi baru untuk melihat ringkasan kategori.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
 
-<!-- Tabel Ringkasan Per Kategori (Gambar 4.4) -->
-<div class="card" style="padding:0; overflow:hidden;">
-    <div class="card-header" style="padding:18px 24px 14px; margin-bottom:0;">
-        <div class="card-title">
-            <span>🏷️</span> Ringkasan per kategori
+<!-- Rincian Transaksi Periode Ini -->
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">Rincian Transaksi <span class="card-subtitle">| {{ nama_bulan }} {{ tahun }}</span></h2>
+    </div>
+    <div class="card-body" style="padding:0;">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Tanggal</th>
+                        <th>Akun</th>
+                        <th>Kategori</th>
+                        <th>Jenis</th>
+                        <th>Keterangan</th>
+                        <th class="text-right">Nominal (Rp)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in daftar_transaksi %}
+                    <tr>
+                        <td style="white-space:nowrap; font-size:13px; color:var(--text-muted);">{{ t.tanggal|date:"d M Y" }}</td>
+                        <td style="font-weight:600; color:var(--color-navy);">{{ t.akun.nama_akun }}</td>
+                        <td><span class="badge badge-secondary">{{ t.kategori.get_nama }}</span></td>
+                        <td>
+                            {% if t.get_jenis == 'PEMASUKAN' %}
+                            <span class="badge badge-success">Pemasukan</span>
+                            {% else %}
+                            <span class="badge badge-danger">Pengeluaran</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ t.keterangan|default:"-" }}</td>
+                        <td class="text-right {% if t.get_jenis == 'PEMASUKAN' %}amount-positive{% else %}amount-negative{% endif %}">
+                            {% if t.get_jenis == 'PEMASUKAN' %}+ Rp {{ t.nominal|floatformat:0 }}{% else %}- Rp {{ t.nominal|floatformat:0 }}{% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-state-title">Belum ada transaksi di bulan ini</div>
+                                <p class="empty-state-desc">Transaksi yang Anda catat pada {{ nama_bulan }} {{ tahun }} akan tampil di sini.</p>
+                                <a href="{% url 'dompetku:transaksi_tambah' %}" class="btn btn-primary btn-sm">Catat Transaksi</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
-    </div>
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Kategori</th>
-                    <th>Jenis</th>
-                    <th style="text-align:right;">Total (Rp)</th>
-                    <th style="text-align:right;">Persentase</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in ringkasan_kategori %}
-                <tr>
-                    <td style="font-weight:700;">{{ item.nama }}</td>
-                    <td>
-                        {% if item.jenis == 'PEMASUKAN' %}
-                        <span class="badge badge-success">Pemasukan</span>
-                        {% else %}
-                        <span class="badge badge-danger">Pengeluaran</span>
-                        {% endif %}
-                    </td>
-                    <td style="text-align:right; font-weight:700;">
-                        Rp {{ item.total|floatformat:0 }}
-                    </td>
-                    <td style="text-align:right; font-weight:600;">
-                        {{ item.persentase }}%
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="4" style="text-align:center; padding:30px; color:var(--text-muted);">
-                        Tidak ada transaksi pada periode {{ nama_bulan }} {{ tahun }}.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- Tabel Rincian Riwayat Transaksi Pada Periode Ini -->
-<div class="card" style="padding:0; overflow:hidden; margin-top:24px;">
-    <div class="card-header" style="padding:18px 24px 14px; margin-bottom:0;">
-        <div class="card-title">
-            <span>📋</span> Rincian Transaksi {{ nama_bulan }} {{ tahun }}
-        </div>
-    </div>
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Tanggal</th>
-                    <th>Akun</th>
-                    <th>Kategori</th>
-                    <th>Jenis</th>
-                    <th>Keterangan</th>
-                    <th style="text-align:right;">Nominal (Rp)</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for t in daftar_transaksi %}
-                <tr>
-                    <td style="white-space:nowrap; font-size:13px; color:var(--text-secondary);">{{ t.tanggal|date:"d M Y" }}</td>
-                    <td style="font-weight:600;">{{ t.akun.nama_akun }}</td>
-                    <td><span class="badge badge-secondary">{{ t.kategori.get_nama }}</span></td>
-                    <td>
-                        {% if t.get_jenis == 'PEMASUKAN' %}
-                        <span class="badge badge-success">Pemasukan</span>
-                        {% else %}
-                        <span class="badge badge-danger">Pengeluaran</span>
-                        {% endif %}
-                    </td>
-                    <td>{{ t.keterangan|default:"-" }}</td>
-                    <td style="text-align:right; font-weight:700; {% if t.get_jenis == 'PEMASUKAN' %}color:var(--success);{% else %}color:var(--danger);{% endif %}">
-                        {% if t.get_jenis == 'PEMASUKAN' %}+ Rp {{ t.nominal|floatformat:0 }}{% else %}- Rp {{ t.nominal|floatformat:0 }}{% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">
-                        Belum ada transaksi di bulan ini.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
     </div>
 </div>
 {% endblock %}
 
+{% block extra_js %}
+{{ chart_data|json_script:"dompetkuChartData" }}
+<script src="{% static 'dompetku/js/charts.js' %}"></script>
+{% endblock %}

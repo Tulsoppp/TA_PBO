@@ -3,79 +3,94 @@
 {% block title %}Catat Transaksi - DompetKu{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-title">
-        <h2>Catat Transaksi</h2>
-        <p>Mencatat arus pemasukan atau pengeluaran ke dalam akun yang dipilih</p>
+<div class="pagetitle">
+    <div class="pagetitle-main">
+        <h1>Catat Transaksi</h1>
+        <p class="pagetitle-subtitle">Catat pemasukan atau pengeluaran baru ke dalam akun yang dipilih</p>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dompetku:dashboard' %}">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'dompetku:transaksi_riwayat' %}">Transaksi</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Catat Transaksi</li>
+            </ol>
+        </nav>
     </div>
     <div class="header-actions">
         <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-outline">Lihat Riwayat Transaksi</a>
     </div>
 </div>
 
-<!-- Pesan Peringatan Anggaran Terlampaui (KF-12, Gambar 4.3) -->
 {% if pesan_peringatan_anggaran %}
-<div class="alert alert-warning" id="serverWarningAnggaran">
-    <span class="alert-icon">⚠️</span>
+<div class="alert alert-warning" id="serverWarningAnggaran" role="alert">
+    <svg class="alert-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+    </svg>
     <div>
         <strong>Peringatan Anggaran:</strong> {{ pesan_peringatan_anggaran }}
     </div>
 </div>
 {% endif %}
 
-<!-- Banner Peringatan Interaktif Realtime (Gambar 4.3) -->
-<div class="alert alert-warning" id="liveWarningAnggaran" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-left:5px solid var(--warning);">
-    <span class="alert-icon">⚠️</span>
+<div class="alert alert-warning" id="liveWarningAnggaran" style="display:none;" role="alert" aria-live="polite">
+    <svg class="alert-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+    </svg>
     <div id="liveWarningText">
-        <strong>Peringatan:</strong> Pengeluaran ini akan melampaui anggaran kategori!
+        <strong>Peringatan:</strong> Pengeluaran ini akan melampaui anggaran kategori.
     </div>
 </div>
 
-<!-- Pesan Penolakan Saldo Kurang (KF-08, Gambar 4.3) -->
 {% if pesan_error_saldo %}
-<div class="alert alert-danger">
-    <span class="alert-icon">❌</span>
+<div class="alert alert-danger" role="alert">
+    <svg class="alert-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0M5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293z"/>
+    </svg>
     <div>
         <strong>Transaksi Ditolak:</strong> {{ pesan_error_saldo }}
     </div>
 </div>
 {% endif %}
 
-<div class="grid-cols-3">
-    <!-- Kolom Form Transaksi (2 Bagian) -->
-    <div class="card" style="grid-column: span 2;">
-        <form id="transaksiForm" method="POST" action="{% url 'dompetku:transaksi_tambah' %}">
-            {% csrf_token %}
+<div class="grid-3-split">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Formulir Transaksi</h2>
+        </div>
+        <div class="card-body card-body-spaced">
+            <form id="transaksiForm" method="POST" action="{% url 'dompetku:transaksi_tambah' %}" data-loading-text="Menyimpan...">
+                {% csrf_token %}
 
-            <!-- Pemilih Jenis Transaksi -->
-            <div style="display:flex; gap:12px; margin-bottom:24px; border-bottom:1px solid var(--border-color); padding-bottom:16px;">
-                <label style="flex:1; cursor:pointer;">
-                    <input type="radio" name="jenis" value="PENGELUARAN" id="radioPengeluaran" {% if jenis_default == 'PENGELUARAN' %}checked{% endif %} style="display:none;">
-                    <div id="tabPengeluaran" style="padding:12px; text-align:center; border-radius:10px; border:2px solid {% if jenis_default == 'PENGELUARAN' %}var(--danger){% else %}var(--border-color){% endif %}; background:{% if jenis_default == 'PENGELUARAN' %}var(--danger-light){% else %}#fff{% endif %}; font-weight:700; color:{% if jenis_default == 'PENGELUARAN' %}var(--danger){% else %}var(--text-secondary){% endif %};">
-                        💸 Pengeluaran
+                <fieldset style="border:0; padding:0; margin:0;">
+                    <legend class="form-label">Jenis Transaksi</legend>
+                    <div class="type-switch-group">
+                        <label id="tabPengeluaran" for="radioPengeluaran" class="type-switch-label {% if jenis_default == 'PENGELUARAN' %}is-expense-active{% endif %}">
+                            <input type="radio" name="jenis" value="PENGELUARAN" id="radioPengeluaran" class="sr-only" {% if jenis_default == 'PENGELUARAN' %}checked{% endif %}>
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M8 1a.5.5 0 0 1 .5.5v11.793l3.146-3.147a.5.5 0 0 1 .708.708l-4 4a.5.5 0 0 1-.708 0l-4-4a.5.5 0 0 1 .708-.708L7.5 13.293V1.5A.5.5 0 0 1 8 1"/>
+                            </svg>
+                            <span>Pengeluaran</span>
+                        </label>
+
+                        <label id="tabPemasukan" for="radioPemasukan" class="type-switch-label {% if jenis_default == 'PEMASUKAN' %}is-income-active{% endif %}">
+                            <input type="radio" name="jenis" value="PEMASUKAN" id="radioPemasukan" class="sr-only" {% if jenis_default == 'PEMASUKAN' %}checked{% endif %}>
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M8 15a.5.5 0 0 0 .5-.5V2.707l3.146 3.147a.5.5 0 0 0 .708-.708l-4-4a.5.5 0 0 0-.708 0l-4 4a.5.5 0 1 0 .708.708L7.5 2.707V14.5a.5.5 0 0 0 .5.5"/>
+                            </svg>
+                            <span>Pemasukan</span>
+                        </label>
                     </div>
-                </label>
+                </fieldset>
 
-                <label style="flex:1; cursor:pointer;">
-                    <input type="radio" name="jenis" value="PEMASUKAN" id="radioPemasukan" {% if jenis_default == 'PEMASUKAN' %}checked{% endif %} style="display:none;">
-                    <div id="tabPemasukan" style="padding:12px; text-align:center; border-radius:10px; border:2px solid {% if jenis_default == 'PEMASUKAN' %}var(--success){% else %}var(--border-color){% endif %}; background:{% if jenis_default == 'PEMASUKAN' %}var(--success-light){% else %}#fff{% endif %}; font-weight:700; color:{% if jenis_default == 'PEMASUKAN' %}var(--success){% else %}var(--text-secondary){% endif %};">
-                        💰 Pemasukan
-                    </div>
-                </label>
-            </div>
-
-            <div class="form-row">
-                <div class="form-col">
+                <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="tanggalInput">Tanggal Transaksi</label>
                         <input type="date" name="tanggal" id="tanggalInput" class="form-control" value="{{ tanggal_hari_ini }}" required>
                     </div>
-                </div>
-                <div class="form-col">
+
                     <div class="form-group">
                         <label class="form-label" for="akunSelect">Pilih Akun</label>
                         <select name="akun" id="akunSelect" class="form-select" required>
-                            <option value="">-- Pilih Akun --</option>
+                            <option value="">Pilih akun</option>
                             {% for a in daftar_akun %}
                             <option value="{{ a.id_akun }}" data-saldo="{{ a.saldo }}" data-nama="{{ a.nama_akun }}">
                                 {{ a.nama_akun }} ({{ a.jenis.value }}) - Saldo: Rp {{ a.saldo|floatformat:0 }}
@@ -84,23 +99,19 @@
                         </select>
                     </div>
                 </div>
-            </div>
 
-            <div class="form-row">
-                <div class="form-col">
+                <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="kategoriSelect">Kategori</label>
                         <select name="kategori" id="kategoriSelect" class="form-select" required>
-                            <option value="">-- Pilih Kategori --</option>
-                            <!-- Kategori Pengeluaran -->
+                            <option value="">Pilih kategori</option>
                             <optgroup label="Pengeluaran" id="groupPengeluaran">
                                 {% for item in kategori_anggaran_info %}
                                 <option value="{{ item.kategori.id_kategori }}" data-jenis="PENGELUARAN" data-nama="{{ item.kategori.get_nama }}" data-batas="{{ item.batas|floatformat:0 }}" data-terpakai="{{ item.terpakai|floatformat:0 }}" data-ada="{% if item.ada_anggaran %}1{% else %}0{% endif %}">
-                                    {{ item.kategori.get_nama }} {% if item.ada_anggaran %}(Batas: Rp {{ item.batas|floatformat:0 }}){% endif %}
+                                    {{ item.kategori.get_nama }}{% if item.ada_anggaran %} (Batas: Rp {{ item.batas|floatformat:0 }}){% endif %}
                                 </option>
                                 {% endfor %}
                             </optgroup>
-                            <!-- Kategori Pemasukan -->
                             <optgroup label="Pemasukan" id="groupPemasukan">
                                 {% for k in kategori_pemasukan %}
                                 <option value="{{ k.id_kategori }}" data-jenis="PEMASUKAN">{{ k.get_nama }}</option>
@@ -108,58 +119,58 @@
                             </optgroup>
                         </select>
                     </div>
-                </div>
 
-                <div class="form-col">
                     <div class="form-group">
                         <label class="form-label" for="nominalInput">Nominal (Rp)</label>
                         <input type="number" step="any" min="1" name="nominal" id="nominalInput" class="form-control" placeholder="Contoh: 25000" required>
                     </div>
                 </div>
-            </div>
 
-            <div class="form-group">
-                <label class="form-label" for="keteranganInput">Keterangan / Catatan</label>
-                <input type="text" name="keterangan" id="keteranganInput" class="form-control" placeholder="Contoh: Makan siang, Ojek online, Gaji, dll.">
-            </div>
+                <div class="form-group">
+                    <label class="form-label" for="keteranganInput">Keterangan / Catatan</label>
+                    <input type="text" name="keterangan" id="keteranganInput" class="form-control" placeholder="Contoh: Makan siang, Gaji bulanan">
+                </div>
 
-            <div style="display:flex; gap:12px; margin-top:28px;">
-                <button type="submit" id="btnSubmit" class="btn btn-danger btn-lg" style="flex:1;">
-                    Simpan Transaksi
-                </button>
-                <a href="{% url 'dompetku:dashboard' %}" class="btn btn-outline btn-lg">
-                    Batal
-                </a>
-            </div>
-        </form>
+                <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:24px;">
+                    <button type="submit" id="btnSubmit" class="btn btn-danger btn-lg" style="flex:1; min-width:180px;">
+                        Simpan Transaksi
+                    </button>
+                    <a href="{% url 'dompetku:dashboard' %}" class="btn btn-outline btn-lg">
+                        Batal
+                    </a>
+                </div>
+            </form>
+        </div>
     </div>
 
-    <!-- Kolom Kanan: Ringkasan Akun & Validasi Realtime (Gambar 4.3) -->
-    <div class="card" style="align-self: flex-start;">
+    <div class="card">
         <div class="card-header">
-            <div class="card-title">
-                <span>💳</span> Ringkasan Akun
+            <h2 class="card-title">Ringkasan Akun</h2>
+        </div>
+        <div class="card-body card-body-spaced" aria-live="polite">
+            <div style="margin-bottom:16px;">
+                <div style="font-size:12px; font-weight:600; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Akun Terpilih</div>
+                <div id="ringkasanNamaAkun" style="font-weight:700; font-size:16px; color:var(--color-navy);">Belum dipilih</div>
             </div>
-        </div>
 
-        <div style="margin-bottom:18px;">
-            <div class="stat-label">Akun Terpilih</div>
-            <div id="ringkasanNamaAkun" style="font-weight:700; font-size:16px; color:var(--text-primary);">- Belum Dipilih -</div>
-        </div>
+            <div style="margin-bottom:16px;">
+                <div style="font-size:12px; font-weight:600; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Saldo Saat Ini</div>
+                <div id="ringkasanSaldoSaatIni" style="font-family:var(--font-heading); font-weight:700; font-size:20px; color:var(--color-navy);">Rp 0</div>
+            </div>
 
-        <div style="margin-bottom:18px;">
-            <div class="stat-label">Saldo Saat Ini</div>
-            <div id="ringkasanSaldoSaatIni" style="font-weight:700; font-size:20px; color:var(--text-primary);">Rp 0</div>
-        </div>
+            <div class="summary-box-highlight">
+                <div style="font-size:12px; font-weight:600; text-transform:uppercase; color:var(--text-muted); margin-bottom:4px;">Saldo Setelah Transaksi</div>
+                <div id="ringkasanSaldoSetelah" style="font-family:var(--font-heading); font-weight:700; font-size:24px; color:var(--color-primary);">Rp 0</div>
+            </div>
 
-        <div style="margin-bottom:20px; padding:14px; background:#f8fafc; border-radius:10px; border:1px solid var(--border-color);">
-            <div class="stat-label">Saldo Setelah Transaksi</div>
-            <div id="ringkasanSaldoSetelah" style="font-weight:800; font-size:22px; color:var(--primary);">Rp 0</div>
-        </div>
-
-        <!-- Peringatan Saldo Negatif Sesuai Gambar 4.3 -->
-        <div id="boxPeringatanSaldo" style="background:var(--danger-light); border:1px solid #fecaca; border-radius:8px; padding:12px; font-size:12px; color:#991b1b; line-height:1.4;">
-            <strong>Ketentuan Sistem:</strong> Saldo tidak boleh negatif. Nominal transaksi ditolak jika melebihi saldo akun.
+            <div class="alert alert-danger" style="margin-bottom:0; font-size:13px;" role="note">
+                <svg class="alert-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2"/>
+                </svg>
+                <div>
+                    <strong>Ketentuan Sistem:</strong> Saldo tidak boleh negatif. Nominal ditolak jika melebihi saldo akun.
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -187,36 +198,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const isPengeluaran = radioPengeluaran.checked;
 
         if (isPengeluaran) {
-            tabPengeluaran.style.borderColor = 'var(--danger)';
-            tabPengeluaran.style.backgroundColor = 'var(--danger-light)';
-            tabPengeluaran.style.color = 'var(--danger)';
-
-            tabPemasukan.style.borderColor = 'var(--border-color)';
-            tabPemasukan.style.backgroundColor = '#fff';
-            tabPemasukan.style.color = 'var(--text-secondary)';
-
+            tabPengeluaran.classList.add('is-expense-active');
+            tabPemasukan.classList.remove('is-income-active');
             groupPengeluaran.style.display = '';
             groupPemasukan.style.display = 'none';
-
             btnSubmit.className = 'btn btn-danger btn-lg';
-            btnSubmit.innerText = 'Simpan Pengeluaran';
+            btnSubmit.textContent = 'Simpan Pengeluaran';
         } else {
-            tabPemasukan.style.borderColor = 'var(--success)';
-            tabPemasukan.style.backgroundColor = 'var(--success-light)';
-            tabPemasukan.style.color = 'var(--success)';
-
-            tabPengeluaran.style.borderColor = 'var(--border-color)';
-            tabPengeluaran.style.backgroundColor = '#fff';
-            tabPengeluaran.style.color = 'var(--text-secondary)';
-
+            tabPemasukan.classList.add('is-income-active');
+            tabPengeluaran.classList.remove('is-expense-active');
             groupPengeluaran.style.display = 'none';
             groupPemasukan.style.display = '';
-
             btnSubmit.className = 'btn btn-success btn-lg';
-            btnSubmit.innerText = 'Simpan Pemasukan';
+            btnSubmit.textContent = 'Simpan Pemasukan';
         }
 
-        // Reset pilihan kategori jika tidak sesuai kelompok
         const selectedOpt = kategoriSelect.selectedOptions[0];
         if (selectedOpt && selectedOpt.dataset.jenis) {
             const expected = isPengeluaran ? 'PENGELUARAN' : 'PEMASUKAN';
@@ -237,25 +233,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const saldo = parseFloat(selectedOpt.dataset.saldo) || 0;
             const nama = selectedOpt.dataset.nama || '';
 
-            ringkasanNamaAkun.innerText = nama;
-            ringkasanSaldoSaatIni.innerText = 'Rp ' + saldo.toLocaleString('id-ID');
+            ringkasanNamaAkun.textContent = nama;
+            ringkasanSaldoSaatIni.textContent = 'Rp ' + saldo.toLocaleString('id-ID');
 
-            let projected = isPengeluaran ? (saldo - nominal) : (saldo + nominal);
-            ringkasanSaldoSetelah.innerText = 'Rp ' + projected.toLocaleString('id-ID');
+            const projected = isPengeluaran ? (saldo - nominal) : (saldo + nominal);
+            ringkasanSaldoSetelah.textContent = 'Rp ' + projected.toLocaleString('id-ID');
 
             if (isPengeluaran && nominal > saldo) {
-                ringkasanSaldoSetelah.style.color = 'var(--danger)';
+                ringkasanSaldoSetelah.style.color = 'var(--danger-fg)';
             } else {
-                ringkasanSaldoSetelah.style.color = 'var(--primary)';
+                ringkasanSaldoSetelah.style.color = 'var(--color-primary)';
             }
         } else {
-            ringkasanNamaAkun.innerText = '- Belum Dipilih -';
-            ringkasanSaldoSaatIni.innerText = 'Rp 0';
-            ringkasanSaldoSetelah.innerText = 'Rp 0';
-            ringkasanSaldoSetelah.style.color = 'var(--primary)';
+            ringkasanNamaAkun.textContent = 'Belum dipilih';
+            ringkasanSaldoSaatIni.textContent = 'Rp 0';
+            ringkasanSaldoSetelah.textContent = 'Rp 0';
+            ringkasanSaldoSetelah.style.color = 'var(--color-primary)';
         }
 
-        // Validasi Peringatan Anggaran Realtime (Gambar 4.3)
         const liveWarning = document.getElementById('liveWarningAnggaran');
         const liveWarningText = document.getElementById('liveWarningText');
         const katOpt = kategoriSelect.selectedOptions[0];
@@ -268,12 +263,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (batas > 0 && proyeksi > batas) {
                 liveWarning.style.display = 'flex';
-                liveWarningText.innerHTML = `<strong>Peringatan:</strong> anggaran kategori ${katNama} terlampaui (Rp ${proyeksi.toLocaleString('id-ID')} dari Rp ${batas.toLocaleString('id-ID')}).`;
+                liveWarningText.innerHTML = '';
+                const strong = document.createElement('strong');
+                strong.textContent = 'Peringatan: ';
+                liveWarningText.appendChild(strong);
+                liveWarningText.appendChild(document.createTextNode(
+                    `Anggaran kategori ${katNama} terlampaui (Rp ${proyeksi.toLocaleString('id-ID')} dari batas Rp ${batas.toLocaleString('id-ID')}).`
+                ));
             } else {
                 liveWarning.style.display = 'none';
             }
-        } else {
-            if (liveWarning) liveWarning.style.display = 'none';
+        } else if (liveWarning) {
+            liveWarning.style.display = 'none';
         }
     }
 
@@ -283,7 +284,6 @@ document.addEventListener('DOMContentLoaded', () => {
     nominalInput.addEventListener('input', updateCalculations);
     kategoriSelect.addEventListener('change', updateCalculations);
 
-    // Initial run
     updateFormMode();
     if (akunSelect.options.length > 1) {
         akunSelect.selectedIndex = 1;
@@ -292,4 +292,3 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 {% endblock %}
-

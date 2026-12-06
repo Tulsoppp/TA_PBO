@@ -1,3 +1,4 @@
+from calendar import monthrange
 from datetime import date, datetime
 import csv
 from functools import wraps
@@ -11,6 +12,62 @@ from .domain.pengguna import Pengguna
 from .domain.akun import Akun
 from .domain.kategori import Kategori
 from .domain.transaksi import Pemasukan, Pengeluaran
+
+NAMA_BULAN_ID = [
+    "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+]
+
+DAFTAR_BULAN_CHOICES = [
+    (i, NAMA_BULAN_ID[i]) for i in range(1, 13)
+]
+
+
+def _build_monthly_chart_data(pengelola, bulan: int, tahun: int) -> dict:
+    """Siapkan data grafik arus kas mingguan dan doughnut pengeluaran kategori untuk periode bulan tertentu."""
+    laporan = pengelola.buat_laporan(bulan, tahun)
+    last_day = monthrange(tahun, bulan)[1]
+    labels = [
+        "Minggu 1 (1-7)",
+        "Minggu 2 (8-14)",
+        "Minggu 3 (15-21)",
+        f"Minggu 4 (22-{last_day})",
+    ]
+    pemasukan_mingguan = [0.0, 0.0, 0.0, 0.0]
+    pengeluaran_mingguan = [0.0, 0.0, 0.0, 0.0]
+
+    for trx in laporan.daftar_transaksi:
+        idx = min((trx.tanggal.day - 1) // 7, 3)
+        if trx.get_jenis() == "PEMASUKAN":
+            pemasukan_mingguan[idx] += trx.nominal
+        else:
+            pengeluaran_mingguan[idx] += trx.nominal
+
+    total_pemasukan = laporan.hitung_total_pemasukan()
+    total_pengeluaran = laporan.hitung_total_pengeluaran()
+
+    pengeluaran_kategori = [
+        {
+            "nama": item["nama"],
+            "total": item["total"],
+            "persentase": item["persentase"],
+        }
+        for item in laporan.ringkasan_per_kategori().values()
+        if item["jenis"] == "PENGELUARAN" and item["total"] > 0
+    ]
+
+    return {
+        "periode": f"{NAMA_BULAN_ID[bulan]} {tahun}",
+        "labels": labels,
+        "pemasukan_mingguan": pemasukan_mingguan,
+        "pengeluaran_mingguan": pengeluaran_mingguan,
+        "total_pemasukan": total_pemasukan,
+        "total_pengeluaran": total_pengeluaran,
+        "has_cashflow_data": (total_pemasukan > 0 or total_pengeluaran > 0),
+        "pengeluaran_kategori": pengeluaran_kategori,
+        "has_expense_data": len(pengeluaran_kategori) > 0,
+    }
+
 
 def get_storage():
     return PenyimpananData()
@@ -174,6 +231,8 @@ def dashboard_view(request):
                     'melebihi': melebihi,
                 })
 
+    chart_data = _build_monthly_chart_data(pengelola, cur_month, cur_year)
+
     context = {
         'pengguna': pengelola.pengguna,
         'total_saldo': total_saldo,
@@ -183,7 +242,8 @@ def dashboard_view(request):
         'daftar_akun': pengelola.daftar_akun,
         'transaksi_terbaru': transaksi_terbaru,
         'anggaran_list': anggaran_list,
-        'bulan_nama': now.strftime("%B %Y"),
+        'bulan_nama': f"{NAMA_BULAN_ID[cur_month]} {cur_year}",
+        'chart_data': chart_data,
     }
     return render(request, 'dompetku/dashboard.html', context)
 
@@ -735,32 +795,28 @@ def laporan_view(request):
         bulan = now.month
         tahun = now.year
 
+    if bulan < 1 or bulan > 12:
+        bulan = now.month
+
     laporan = pengelola.buat_laporan(bulan, tahun)
     total_pemasukan = laporan.hitung_total_pemasukan()
     total_pengeluaran = laporan.hitung_total_pengeluaran()
     selisih = laporan.hitung_selisih()
     ringkasan_kategori = laporan.ringkasan_per_kategori()
-
-    nama_bulan_list = [
-        "", "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-    ]
+    chart_data = _build_monthly_chart_data(pengelola, bulan, tahun)
 
     context = {
         'bulan': bulan,
         'tahun': tahun,
-        'nama_bulan': nama_bulan_list[bulan],
+        'nama_bulan': NAMA_BULAN_ID[bulan],
         'total_pemasukan': total_pemasukan,
         'total_pengeluaran': total_pengeluaran,
         'selisih': selisih,
         'ringkasan_kategori': ringkasan_kategori.values(),
         'daftar_transaksi': laporan.daftar_transaksi,
-        'daftar_bulan': [
-            (1, 'Januari'), (2, 'Februari'), (3, 'Maret'), (4, 'April'),
-            (5, 'Mei'), (6, 'Juni'), (7, 'Juli'), (8, 'Agustus'),
-            (9, 'September'), (10, 'Oktober'), (11, 'November'), (12, 'Desember')
-        ],
+        'daftar_bulan': DAFTAR_BULAN_CHOICES,
         'daftar_tahun': [2024, 2025, 2026, 2027],
+        'chart_data': chart_data,
     }
     return render(request, 'dompetku/laporan/index.html', context)
 

@@ -3,48 +3,58 @@
 {% block title %}Ganti PIN - DompetKu{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-title">
-        <h2>Pengaturan Keamanan</h2>
-        <p>Ganti PIN akses aplikasi untuk melindungi privasi data keuangan Anda</p>
+<div class="pagetitle">
+    <div class="pagetitle-main">
+        <h1>Pengaturan Keamanan</h1>
+        <p class="pagetitle-subtitle">Ganti PIN akses aplikasi untuk melindungi data keuangan Anda</p>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dompetku:dashboard' %}">Beranda</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Ganti PIN</li>
+            </ol>
+        </nav>
     </div>
 </div>
 
-<div class="card" style="max-width:550px; margin: 0 auto;">
+<div class="card" style="max-width:560px; margin:0 auto 30px;">
     <div class="card-header">
-        <div class="card-title">
-            <span>🔒</span> Ganti PIN Aplikasi
-        </div>
+        <h2 class="card-title">Ganti PIN Aplikasi</h2>
     </div>
 
-    <form method="POST" action="{% url 'dompetku:ganti_pin' %}">
-        {% csrf_token %}
+    <div class="card-body card-body-spaced">
+        <form method="POST" action="{% url 'dompetku:ganti_pin' %}" data-loading-text="Menyimpan...">
+            {% csrf_token %}
 
-        <div class="form-group">
-            <label class="form-label" for="pinLama">PIN Lama</label>
-            <input type="password" name="pin_lama" id="pinLama" class="form-control" placeholder="Masukkan PIN lama Anda" required autocomplete="off">
-        </div>
+            <div class="form-group">
+                <label class="form-label" for="pinLama">PIN Lama</label>
+                <input type="password" name="pin_lama" id="pinLama" class="form-control" placeholder="Masukkan PIN lama Anda" required autocomplete="off">
+            </div>
 
-        <div class="form-group">
-            <label class="form-label" for="pinBaru">PIN Baru</label>
-            <input type="password" name="pin_baru" id="pinBaru" class="form-control" placeholder="Minimal 4 digit angka" required autocomplete="off">
-            <div class="form-help">Gunakan kombinasi angka yang mudah Anda ingat namun sulit ditebak orang lain.</div>
-        </div>
+            <div class="form-group">
+                <label class="form-label" for="pinBaru">PIN Baru</label>
+                <input type="password" name="pin_baru" id="pinBaru" class="form-control" placeholder="Minimal 4 digit angka" required autocomplete="off">
+                <div class="form-help">Gunakan kombinasi angka yang mudah diingat namun tidak mudah ditebak.</div>
+            </div>
 
-        <div class="form-group">
-            <label class="form-label" for="pinKonfirmasi">Konfirmasi PIN Baru</label>
-            <input type="password" name="pin_konfirmasi" id="pinKonfirmasi" class="form-control" placeholder="Ketik ulang PIN baru Anda" required autocomplete="off">
-        </div>
+            <div class="form-group">
+                <label class="form-label" for="pinKonfirmasi">Konfirmasi PIN Baru</label>
+                <input type="password" name="pin_konfirmasi" id="pinKonfirmasi" class="form-control" placeholder="Ketik ulang PIN baru Anda" required autocomplete="off">
+            </div>
 
-        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:14px; margin:20px 0; font-size:13px; color:#1e40af;">
-            🛡️ <strong>Keamanan Data:</strong> Sesuai prinsip Encapsulation, PIN Anda tidak pernah disimpan dalam format teks biasa (plain text), melainkan di-hash menggunakan algoritma SHA-256.
-        </div>
+            <div class="info-callout" style="margin:20px 0;" role="note">
+                <svg class="alert-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M5.338 1.59a61 61 0 0 0-2.837.856.48.48 0 0 0-.328.39c-.554 4.157.726 7.19 2.253 9.188a10.7 10.7 0 0 0 2.287 2.233c.346.244.652.42.893.533q.18.085.293.118a1 1 0 0 0 .101.025 1 1 0 0 0 .1-.025q.114-.034.294-.118c.24-.113.547-.29.893-.533a10.7 10.7 0 0 0 2.287-2.233c1.527-1.997 2.807-5.031 2.253-9.188a.48.48 0 0 0-.328-.39c-.651-.213-1.75-.56-2.837-.855C9.552 1.29 8.531 1.067 8 1.067c-.53 0-1.552.223-2.662.524zM5.072.56C6.157.265 7.31 0 8 0s1.843.265 2.928.56c1.11.3 2.229.655 2.887.87a1.54 1.54 0 0 1 1.044 1.262c.596 4.477-.787 7.795-2.465 9.99a11.8 11.8 0 0 1-2.517 2.453 7 7 0 0 1-1.048.625c-.28.132-.581.24-.829.24s-.548-.108-.829-.24a7 7 0 0 1-1.048-.625 11.8 11.8 0 0 1-2.517-2.453C1.928 10.487.545 7.169 1.141 2.692A1.54 1.54 0 0 1 2.185 1.43 63 63 0 0 1 5.072.56"/>
+                </svg>
+                <div>
+                    <strong>Keamanan Data:</strong> PIN disimpan sebagai hash SHA-256, bukan teks biasa.
+                </div>
+            </div>
 
-        <div style="display:flex; justify-content:flex-end; gap:12px;">
-            <a href="{% url 'dompetku:dashboard' %}" class="btn btn-secondary">Batal</a>
-            <button type="submit" class="btn btn-primary">Ganti PIN Sekarang</button>
-        </div>
-    </form>
+            <div style="display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap;">
+                <a href="{% url 'dompetku:dashboard' %}" class="btn btn-secondary">Batal</a>
+                <button type="submit" class="btn btn-primary">Ganti PIN Sekarang</button>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}
-

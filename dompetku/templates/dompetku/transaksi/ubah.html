@@ -3,37 +3,41 @@
 {% block title %}Ubah Transaksi - DompetKu{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-title">
-        <h2>Ubah Transaksi</h2>
-        <p>Menyesuaikan kembali nilai transaksi dan saldo akun terkait</p>
+<div class="pagetitle">
+    <div class="pagetitle-main">
+        <h1>Ubah Transaksi</h1>
+        <p class="pagetitle-subtitle">Sesuaikan nilai transaksi dan perbarui saldo akun terkait</p>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dompetku:dashboard' %}">Beranda</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'dompetku:transaksi_riwayat' %}">Riwayat Transaksi</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Ubah Transaksi</li>
+            </ol>
+        </nav>
     </div>
     <div class="header-actions">
         <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-outline">Kembali ke Riwayat</a>
     </div>
 </div>
 
-<div class="card" style="max-width:700px; margin: 0 auto;">
+<div class="card" style="max-width:720px; margin:0 auto 30px;">
     <div class="card-header">
-        <div class="card-title">
-            <span>✏️</span> Edit Transaksi ({{ transaksi.get_jenis }})
-        </div>
+        <h2 class="card-title">Edit Transaksi</h2>
         <span class="badge {% if transaksi.get_jenis == 'PEMASUKAN' %}badge-success{% else %}badge-danger{% endif %}">
             {{ transaksi.get_jenis }}
         </span>
     </div>
 
-    <form method="POST" action="{% url 'dompetku:transaksi_ubah' transaksi.id_transaksi %}">
-        {% csrf_token %}
+    <div class="card-body card-body-spaced">
+        <form method="POST" action="{% url 'dompetku:transaksi_ubah' transaksi.id_transaksi %}" data-loading-text="Menyimpan...">
+            {% csrf_token %}
 
-        <div class="form-row">
-            <div class="form-col">
+            <div class="form-row">
                 <div class="form-group">
                     <label class="form-label" for="tanggalInput">Tanggal Transaksi</label>
                     <input type="date" name="tanggal" id="tanggalInput" class="form-control" value="{{ transaksi.tanggal|date:'Y-m-d' }}" required>
                 </div>
-            </div>
-            <div class="form-col">
+
                 <div class="form-group">
                     <label class="form-label" for="akunSelect">Pilih Akun</label>
                     <select name="akun" id="akunSelect" class="form-select" required>
@@ -45,10 +49,8 @@
                     </select>
                 </div>
             </div>
-        </div>
 
-        <div class="form-row">
-            <div class="form-col">
+            <div class="form-row">
                 <div class="form-group">
                     <label class="form-label" for="kategoriSelect">Kategori</label>
                     <select name="kategori" id="kategoriSelect" class="form-select" required>
@@ -59,30 +61,32 @@
                         {% endfor %}
                     </select>
                 </div>
-            </div>
 
-            <div class="form-col">
                 <div class="form-group">
                     <label class="form-label" for="nominalInput">Nominal (Rp)</label>
                     <input type="number" step="any" min="1" name="nominal" id="nominalInput" class="form-control" value="{{ transaksi.nominal|floatformat:0 }}" required>
                 </div>
             </div>
-        </div>
 
-        <div class="form-group">
-            <label class="form-label" for="keteranganInput">Keterangan / Catatan</label>
-            <input type="text" name="keterangan" id="keteranganInput" class="form-control" value="{{ transaksi.keterangan }}">
-        </div>
+            <div class="form-group">
+                <label class="form-label" for="keteranganInput">Keterangan / Catatan</label>
+                <input type="text" name="keterangan" id="keteranganInput" class="form-control" value="{{ transaksi.keterangan }}">
+            </div>
 
-        <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px; margin-top:20px; font-size:13px; color:#1e40af;">
-            ℹ️ <strong>Catatan Penyesuaian Saldo:</strong> Menyimpan perubahan akan secara otomatis membatalkan saldo transaksi lama dan menerapkan saldo transaksi baru pada akun yang dipilih.
-        </div>
+            <div class="info-callout" style="margin:20px 0;" role="note">
+                <svg class="alert-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16m.93-9.412-1 4.705c-.07.34.029.533.304.533.194 0 .487-.07.686-.246l-.088.416c-.287.346-.92.598-1.465.598-.703 0-1.002-.422-.808-1.319l.738-3.468c.064-.293.006-.399-.287-.47l-.451-.081.082-.381 2.29-.287zM8 5.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2"/>
+                </svg>
+                <div>
+                    <strong>Catatan Penyesuaian Saldo:</strong> Menyimpan perubahan akan membatalkan efek transaksi lama dan menerapkan nilai baru pada akun terpilih.
+                </div>
+            </div>
 
-        <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:24px;">
-            <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-secondary">Batal</a>
-            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-        </div>
-    </form>
+            <div style="display:flex; justify-content:flex-end; gap:12px; flex-wrap:wrap;">
+                <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-secondary">Batal</a>
+                <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+        </form>
+    </div>
 </div>
 {% endblock %}
-

@@ -137,3 +137,69 @@ class DompetKuViewsTests(TestCase):
         self.assertIn('LAPORAN KEUANGAN BULANAN - DOMPETKU', content)
         self.assertIn('RINGKASAN', content)
 
+    def test_grafik_dashboard_dan_laporan_bulanan(self):
+        """Uji data grafik pemasukan/pengeluaran dan doughnut kategori pada dashboard serta laporan bulan terpilih."""
+        self.client.post(reverse('dompetku:login'), {'pin': '1234'})
+
+        akun_tunai = [a for a in self.pengelola.daftar_akun if a.nama_akun == "Dompet Tunai"][0]
+        kat_gaji = [k for k in self.pengelola.daftar_kategori if k.get_nama() == "Gaji"][0]
+        kat_makan = [k for k in self.pengelola.daftar_kategori if k.get_nama() == "Makan"][0]
+
+        # Tambahkan pemasukan & pengeluaran pada bulan berjalan dan November 2026
+        today_str = date.today().strftime('%Y-%m-%d')
+        self.client.post(reverse('dompetku:transaksi_tambah'), {
+            'jenis': 'PEMASUKAN',
+            'nominal': '150000',
+            'tanggal': today_str,
+            'akun': akun_tunai.id_akun,
+            'kategori': kat_gaji.id_kategori,
+            'keterangan': 'Pemasukan Bulan Ini'
+        })
+        self.client.post(reverse('dompetku:transaksi_tambah'), {
+            'jenis': 'PENGELUARAN',
+            'nominal': '30000',
+            'tanggal': today_str,
+            'akun': akun_tunai.id_akun,
+            'kategori': kat_makan.id_kategori,
+            'keterangan': 'Makan Bulan Ini'
+        })
+        self.client.post(reverse('dompetku:transaksi_tambah'), {
+            'jenis': 'PEMASUKAN',
+            'nominal': '200000',
+            'tanggal': '2026-11-05',
+            'akun': akun_tunai.id_akun,
+            'kategori': kat_gaji.id_kategori,
+            'keterangan': 'Gaji Nov'
+        })
+        self.client.post(reverse('dompetku:transaksi_tambah'), {
+            'jenis': 'PENGELUARAN',
+            'nominal': '45000',
+            'tanggal': '2026-11-12',
+            'akun': akun_tunai.id_akun,
+            'kategori': kat_makan.id_kategori,
+            'keterangan': 'Makan Nov'
+        })
+
+        # Dashboard harus menyertakan chart_data bulan berjalan dan script charts.js
+        dash_resp = self.client.get(reverse('dompetku:dashboard'))
+        self.assertEqual(dash_resp.status_code, 200)
+        dash_chart = dash_resp.context['chart_data']
+        self.assertTrue(dash_chart['has_cashflow_data'])
+        self.assertTrue(dash_chart['has_expense_data'])
+        self.assertGreaterEqual(dash_chart['total_pengeluaran'], 30000)
+        self.assertContains(dash_resp, 'dompetkuChartData')
+        self.assertContains(dash_resp, 'charts.js')
+
+        # Laporan bulan November 2026 harus memfilter data November 2026
+        lap_resp = self.client.get(reverse('dompetku:laporan') + '?bulan=11&tahun=2026')
+        self.assertEqual(lap_resp.status_code, 200)
+        chart_data = lap_resp.context['chart_data']
+        self.assertEqual(chart_data['periode'], 'November 2026')
+        self.assertTrue(chart_data['has_cashflow_data'])
+        self.assertTrue(chart_data['has_expense_data'])
+        self.assertEqual(sum(chart_data['pemasukan_mingguan']), chart_data['total_pemasukan'])
+        self.assertEqual(sum(chart_data['pengeluaran_mingguan']), chart_data['total_pengeluaran'])
+        self.assertEqual(chart_data['pengeluaran_kategori'][0]['nama'], 'Makan')
+        self.assertContains(lap_resp, 'dompetkuChartData')
+        self.assertContains(lap_resp, 'charts.js')
+

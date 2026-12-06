@@ -3,103 +3,127 @@
 {% block title %}Kelola Akun - DompetKu{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-title">
-        <h2>Kelola Akun Keuangan</h2>
-        <p>Kelola rekening bank, dompet tunai, dan saldo e-wallet Anda</p>
+<div class="pagetitle">
+    <div class="pagetitle-main">
+        <h1>Kelola Akun Keuangan</h1>
+        <p class="pagetitle-subtitle">Kelola dompet tunai, rekening bank, dan saldo e-wallet Anda</p>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dompetku:dashboard' %}">Beranda</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Kelola Akun</li>
+            </ol>
+        </nav>
     </div>
     <div class="header-actions">
-        <button type="button" class="btn btn-primary" onclick="openModal('modalTambahAkun')">
-            <span>+</span> Tambah Akun Baru
+        <button type="button" class="btn btn-primary" onclick="openModal('modalTambahAkun', this)">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
+            </svg>
+            <span>Tambah Akun Baru</span>
         </button>
     </div>
 </div>
 
-<div class="card" style="padding:0; overflow:hidden;">
-    <div class="table-responsive">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Nama Akun</th>
-                    <th>Jenis Akun</th>
-                    <th style="text-align:right;">Saldo Saat Ini</th>
-                    <th style="text-align:center;">Total Transaksi</th>
-                    <th style="text-align:center;">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for item in daftar_info_akun %}
-                <tr>
-                    <td style="font-weight:700; font-size:15px;">
-                        {% if item.akun.jenis.value == 'TUNAI' %}💵{% elif item.akun.jenis.value == 'BANK' %}🏦{% else %}📱{% endif %}
-                        {{ item.akun.nama_akun }}
-                    </td>
-                    <td>
-                        <span class="badge badge-secondary">{{ item.akun.jenis.value }}</span>
-                    </td>
-                    <td style="text-align:right; font-weight:700; font-size:15px; color:var(--primary);">
-                        Rp {{ item.akun.saldo|floatformat:0 }}
-                    </td>
-                    <td style="text-align:center;">
-                        <span class="badge badge-info">{{ item.jumlah_transaksi }} transaksi</span>
-                    </td>
-                    <td style="text-align:center; white-space:nowrap;">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="editAkun('{{ item.akun.id_akun }}', '{{ item.akun.nama_akun }}', '{{ item.akun.jenis.value }}', '{{ item.akun.saldo|floatformat:0 }}')">
-                            ✏️ Ubah
-                        </button>
-                        <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger); border-color:#fecaca;" onclick="openModal('modalHapus_{{ item.akun.id_akun }}')">
-                            🗑️ Hapus
-                        </button>
+<div class="card">
+    <div class="card-body" style="padding:0;">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Nama Akun</th>
+                        <th>Jenis Akun</th>
+                        <th class="text-right">Saldo Saat Ini</th>
+                        <th class="text-center">Total Transaksi</th>
+                        <th class="text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in daftar_info_akun %}
+                    <tr>
+                        <td style="font-weight:700; color:var(--color-navy);">
+                            {{ item.akun.nama_akun }}
+                        </td>
+                        <td>
+                            <span class="badge badge-secondary">{{ item.akun.jenis.value }}</span>
+                        </td>
+                        <td class="text-right amount-neutral">
+                            Rp {{ item.akun.saldo|floatformat:0 }}
+                        </td>
+                        <td class="text-center">
+                            <span class="badge badge-info">{{ item.jumlah_transaksi }} transaksi</span>
+                        </td>
+                        <td class="text-center" style="white-space:nowrap;">
+                            <div class="action-group">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="editAkun('{{ item.akun.id_akun|escapejs }}', '{{ item.akun.nama_akun|escapejs }}', '{{ item.akun.jenis.value|escapejs }}', '{{ item.akun.saldo|floatformat:0 }}', this)">
+                                    Ubah
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm" onclick="openModal('modalHapus_{{ item.akun.id_akun }}', this)">
+                                    Hapus
+                                </button>
+                            </div>
 
-                        <!-- Modal Hapus Akun -->
-                        <div class="modal-backdrop" id="modalHapus_{{ item.akun.id_akun }}">
-                            <div class="modal-box" style="text-align:left;">
-                                <div class="modal-header">
-                                    <h3>Hapus Akun</h3>
-                                    <button type="button" class="modal-close" onclick="closeModal('modalHapus_{{ item.akun.id_akun }}')">&times;</button>
-                                </div>
-                                <div class="modal-body">
-                                    <p>Apakah Anda yakin ingin menghapus akun <strong>"{{ item.akun.nama_akun }}"</strong>?</p>
-                                    <p style="font-size:12px; color:var(--danger); margin-top:8px;">
-                                        ⚠️ Peringatan: Menghapus akun ini juga akan menghapus {{ item.jumlah_transaksi }} riwayat transaksi yang terkait dengan akun ini.
-                                    </p>
-                                </div>
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" onclick="closeModal('modalHapus_{{ item.akun.id_akun }}')">Batal</button>
-                                    <form method="POST" action="{% url 'dompetku:akun_hapus' item.akun.id_akun %}">
-                                        {% csrf_token %}
-                                        <button type="submit" class="btn btn-danger">Hapus Permanen</button>
-                                    </form>
+                            <!-- Modal Hapus Akun -->
+                            <div class="modal-backdrop" id="modalHapus_{{ item.akun.id_akun }}" role="dialog" aria-modal="true" aria-labelledby="modalHapusTitle_{{ item.akun.id_akun }}" aria-hidden="true">
+                                <div class="modal-box" style="text-align:left; white-space:normal;">
+                                    <div class="modal-header">
+                                        <h2 id="modalHapusTitle_{{ item.akun.id_akun }}">Hapus Akun</h2>
+                                        <button type="button" class="modal-close" aria-label="Tutup dialog" onclick="closeModal('modalHapus_{{ item.akun.id_akun }}')">
+                                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                                <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/>
+                                            </svg>
+                                        </button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p style="margin-top:0;">Apakah Anda yakin ingin menghapus akun <strong>"{{ item.akun.nama_akun }}"</strong>?</p>
+                                        <p style="font-size:13px; color:var(--danger-fg); margin-bottom:0;">
+                                            Menghapus akun ini juga akan menghapus {{ item.jumlah_transaksi }} riwayat transaksi yang terkait.
+                                        </p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" onclick="closeModal('modalHapus_{{ item.akun.id_akun }}')">Batal</button>
+                                        <form method="POST" action="{% url 'dompetku:akun_hapus' item.akun.id_akun %}" data-loading-text="Menghapus...">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-danger">Hapus Permanen</button>
+                                        </form>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="5" style="text-align:center; padding:30px; color:var(--text-muted);">
-                        Belum ada akun yang terdaftar.
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <div class="empty-state-title">Belum ada akun terdaftar</div>
+                                <p class="empty-state-desc">Tambahkan akun tunai, rekening bank, atau e-wallet pertama Anda.</p>
+                                <button type="button" class="btn btn-primary btn-sm" onclick="openModal('modalTambahAkun', this)">Tambah Akun Baru</button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
 <!-- Modal Tambah Akun -->
-<div class="modal-backdrop" id="modalTambahAkun">
+<div class="modal-backdrop" id="modalTambahAkun" role="dialog" aria-modal="true" aria-labelledby="modalTambahAkunTitle" aria-hidden="true">
     <div class="modal-box">
         <div class="modal-header">
-            <h3>Tambah Akun Baru</h3>
-            <button type="button" class="modal-close" onclick="closeModal('modalTambahAkun')">&times;</button>
+            <h2 id="modalTambahAkunTitle">Tambah Akun Baru</h2>
+            <button type="button" class="modal-close" aria-label="Tutup dialog" onclick="closeModal('modalTambahAkun')">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/>
+                </svg>
+            </button>
         </div>
-        <form method="POST" action="{% url 'dompetku:akun_tambah' %}">
+        <form method="POST" action="{% url 'dompetku:akun_tambah' %}" data-loading-text="Menyimpan...">
             {% csrf_token %}
             <div class="modal-body">
                 <div class="form-group">
                     <label class="form-label" for="inputNamaAkun">Nama Akun</label>
-                    <input type="text" name="nama_akun" id="inputNamaAkun" class="form-control" placeholder="Contoh: Rekening Mandiri, DANA, dll." required>
+                    <input type="text" name="nama_akun" id="inputNamaAkun" class="form-control" placeholder="Contoh: Rekening Mandiri, DANA" required>
                 </div>
 
                 <div class="form-group">
@@ -111,10 +135,10 @@
                     </select>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label" for="inputSaldoAwal">Saldo Awal (Rp)</label>
                     <input type="number" step="any" min="0" name="saldo_awal" id="inputSaldoAwal" class="form-control" placeholder="0" value="0" required>
-                    <div class="form-help">Saldo awal tidak boleh bernilai negatif (enkapsulasi data).</div>
+                    <div class="form-help">Saldo awal tidak boleh bernilai negatif.</div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -126,13 +150,17 @@
 </div>
 
 <!-- Modal Ubah Akun -->
-<div class="modal-backdrop" id="modalUbahAkun">
+<div class="modal-backdrop" id="modalUbahAkun" role="dialog" aria-modal="true" aria-labelledby="modalUbahAkunTitle" aria-hidden="true">
     <div class="modal-box">
         <div class="modal-header">
-            <h3>Ubah Akun</h3>
-            <button type="button" class="modal-close" onclick="closeModal('modalUbahAkun')">&times;</button>
+            <h2 id="modalUbahAkunTitle">Ubah Akun</h2>
+            <button type="button" class="modal-close" aria-label="Tutup dialog" onclick="closeModal('modalUbahAkun')">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z"/>
+                </svg>
+            </button>
         </div>
-        <form method="POST" id="formUbahAkun" action="">
+        <form method="POST" id="formUbahAkun" action="" data-loading-text="Menyimpan...">
             {% csrf_token %}
             <div class="modal-body">
                 <div class="form-group">
@@ -149,10 +177,10 @@
                     </select>
                 </div>
 
-                <div class="form-group">
+                <div class="form-group" style="margin-bottom:0;">
                     <label class="form-label" for="editSaldoAkun">Saldo Akun (Rp)</label>
                     <input type="number" step="any" min="0" name="saldo" id="editSaldoAkun" class="form-control" required>
-                    <div class="form-help">Penyesuaian saldo divalidasi tidak boleh bernilai negatif (Enkapsulasi PBO).</div>
+                    <div class="form-help">Penyesuaian saldo divalidasi tidak boleh bernilai negatif.</div>
                 </div>
             </div>
             <div class="modal-footer">
@@ -166,7 +194,7 @@
 
 {% block extra_js %}
 <script>
-function editAkun(id, nama, jenis, saldo) {
+function editAkun(id, nama, jenis, saldo, triggerEl) {
     const form = document.getElementById('formUbahAkun');
     const inputNama = document.getElementById('editNamaAkun');
     const selectJenis = document.getElementById('editJenisAkun');
@@ -177,9 +205,8 @@ function editAkun(id, nama, jenis, saldo) {
         inputNama.value = nama;
         selectJenis.value = jenis;
         inputSaldo.value = saldo ? saldo.replace(/,/g, '') : '0';
-        openModal('modalUbahAkun');
+        openModal('modalUbahAkun', triggerEl);
     }
 }
 </script>
 {% endblock %}
-

@@ -1,196 +1,300 @@
 {% extends 'dompetku/base.html' %}
+{% load static %}
 
 {% block title %}Dashboard - DompetKu{% endblock %}
 
 {% block content %}
-<div class="page-header">
-    <div class="page-title">
-        <h2>Dashboard</h2>
-        <p>Ringkasan kondisi keuangan pribadi Anda</p>
+<div class="pagetitle">
+    <div class="pagetitle-main">
+        <h1>Dashboard</h1>
+        <p class="pagetitle-subtitle">Ringkasan saldo, anggaran bulan ini, dan transaksi terbaru</p>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'dompetku:dashboard' %}">Beranda</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+            </ol>
+        </nav>
     </div>
     <div class="header-actions">
         <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PEMASUKAN" class="btn btn-success">
-            <span>+</span> Catat pemasukan
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
+            </svg>
+            <span>Catat Pemasukan</span>
         </a>
         <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PENGELUARAN" class="btn btn-danger">
-            <span>+</span> Catat pengeluaran
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M2 8a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11A.5.5 0 0 1 2 8"/>
+            </svg>
+            <span>Catat Pengeluaran</span>
         </a>
     </div>
 </div>
 
-<!-- Banner Peringatan Jika Anggaran Terlampaui (KF-12, Gambar 4.2 & 4.3) -->
 {% if jumlah_notifikasi > 0 %}
-<div class="alert alert-warning" style="background:#fffbeb; border:1px solid #fde68a; border-left:5px solid var(--warning); padding:16px 20px; border-radius:12px; margin-bottom:24px;">
-    <div style="display:flex; align-items:flex-start; gap:14px;">
-        <span style="font-size:24px; line-height:1;">⚠️</span>
-        <div style="flex:1;">
-            <div style="font-weight:700; font-size:15px; color:#92400e;">
-                Peringatan: Terdapat {{ jumlah_notifikasi }} kategori yang melampaui batas anggaran bulan ini!
-            </div>
-            <div style="font-size:13px; color:#78350f; margin-top:4px;">
-                Pengeluaran Anda telah melebihi batas anggaran yang ditetapkan. Harap perhatikan pengeluaran berikut:
-            </div>
-            <div style="display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;">
-                {% for n in notifikasi_anggaran %}
-                <span class="badge badge-warning" style="background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:6px 12px; font-size:12px;">
-                    <strong>{{ n.kategori }}</strong>: Terpakai Rp {{ n.terpakai|floatformat:0 }} / Batas Rp {{ n.batas|floatformat:0 }} ({{ n.persentase }}%) &bull; Lebih: +Rp {{ n.lebih|floatformat:0 }}
-                </span>
-                {% endfor %}
-            </div>
+<div class="alert alert-warning" role="alert">
+    <svg class="alert-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+    </svg>
+    <div style="flex:1; min-width:0;">
+        <div style="font-weight:700;">
+            Peringatan: {{ jumlah_notifikasi }} kategori melampaui batas anggaran bulan ini
         </div>
-        <a href="{% url 'dompetku:anggaran' %}" class="btn btn-warning btn-sm" style="white-space:nowrap; border:1px solid #d97706;">
-            Kelola Anggaran
-        </a>
+        <div style="font-size:13px; margin-top:4px;">
+            Pengeluaran melebihi batas anggaran yang ditetapkan:
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+            {% for n in notifikasi_anggaran %}
+            <span class="badge badge-warning" style="border:1px solid var(--warning-border); padding:5px 10px;">
+                <strong>{{ n.kategori }}</strong>: Rp {{ n.terpakai|floatformat:0 }} / Rp {{ n.batas|floatformat:0 }} ({{ n.persentase }}%, lebih +Rp {{ n.lebih|floatformat:0 }})
+            </span>
+            {% endfor %}
+        </div>
     </div>
+    <a href="{% url 'dompetku:anggaran' %}" class="btn btn-warning btn-sm" style="white-space:nowrap;">
+        Kelola Anggaran
+    </a>
 </div>
 {% endif %}
 
-<!-- Kartu Ringkasan Saldo Utama (Gambar 4.2) -->
-<div class="grid-cols-4">
-    <!-- Total Saldo -->
-    <div class="stat-card" style="border-left: 4px solid var(--primary);">
-        <div class="stat-icon primary">
-            <svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="currentColor"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
-        </div>
-        <div class="stat-content">
-            <div class="stat-label">TOTAL SALDO</div>
-            <div class="stat-value" style="color:var(--primary);">Rp {{ total_saldo|floatformat:0 }}</div>
-            <div class="stat-sub">Akumulasi semua akun</div>
-        </div>
-    </div>
-
-    <!-- Saldo Tunai -->
-    <div class="stat-card">
-        <div class="stat-icon success">
-            💵
-        </div>
-        <div class="stat-content">
-            <div class="stat-label">TUNAI</div>
-            <div class="stat-value">Rp {{ saldo_tunai|floatformat:0 }}</div>
-            <div class="stat-sub">Uang tunai / fisik</div>
-        </div>
-    </div>
-
-    <!-- Saldo Bank -->
-    <div class="stat-card">
-        <div class="stat-icon info">
-            🏦
-        </div>
-        <div class="stat-content">
-            <div class="stat-label">BANK</div>
-            <div class="stat-value">Rp {{ saldo_bank|floatformat:0 }}</div>
-            <div class="stat-sub">Rekening tabungan</div>
-        </div>
-    </div>
-
-    <!-- Saldo E-Wallet -->
-    <div class="stat-card">
-        <div class="stat-icon warning">
-            📱
-        </div>
-        <div class="stat-content">
-            <div class="stat-label">E-WALLET</div>
-            <div class="stat-value">Rp {{ saldo_ewallet|floatformat:0 }}</div>
-            <div class="stat-sub">Dompet digital</div>
-        </div>
-    </div>
-</div>
-
-<!-- Bagian Konten: Anggaran Bulan Ini & Transaksi Terbaru -->
-<div class="grid-cols-2">
-    <!-- Kolom Kiri: Anggaran Bulan Ini -->
-    <div class="card">
-        <div class="card-header">
-            <div class="card-title">
-                <span>📊</span> Anggaran bulan ini
-            </div>
-            <a href="{% url 'dompetku:anggaran' %}" class="btn btn-outline btn-sm">Kelola Anggaran</a>
-        </div>
-
-        {% if anggaran_list %}
-            <div style="display:flex; flex-direction:column; gap:18px;">
-                {% for item in anggaran_list %}
-                <div style="padding: 12px; border-radius: 8px; {% if item.melebihi %}background-color: var(--warning-light); border: 1px solid #fde68a;{% endif %}">
-                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:14px; font-weight:600;">
-                        <span>{{ item.kategori }}</span>
-                        <span>
-                            {% if item.melebihi %}
-                            <span class="badge badge-warning" style="margin-right:6px;">Terlampaui!</span>
-                            {% endif %}
-                            {{ item.persentase }}%
-                        </span>
-                    </div>
-
-                    <div class="progress">
-                        <div class="progress-bar {% if item.melebihi %}bg-danger{% elif item.persentase > 80 %}bg-warning{% else %}bg-success{% endif %}" 
-                             style="width: {% if item.persentase > 100 %}100{% else %}{{ item.persentase }}{% endif %}%;"></div>
-                    </div>
-
-                    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-top:6px;">
-                        <span>Terpakai: Rp {{ item.terpakai|floatformat:0 }}</span>
-                        <span>Batas: Rp {{ item.batas|floatformat:0 }}</span>
-                    </div>
+<!-- KPI Cards (DESIGN.md 4.3) -->
+<section class="kpi-grid-4" aria-label="Ringkasan saldo akun">
+    <div class="card info-card sales-card" style="margin-bottom:0;">
+        <div class="card-body">
+            <h2 class="card-title">Total Saldo <span class="card-subtitle">| Semua Akun</span></h2>
+            <div class="kpi-row">
+                <div class="card-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M12.136.326A1.5 1.5 0 0 1 14 1.78V3h.5A1.5 1.5 0 0 1 16 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5v-9a1.5 1.5 0 0 1 1.432-1.499zM5.562 3H13V1.78a.5.5 0 0 0-.621-.484zM1.5 4a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5z"/>
+                    </svg>
                 </div>
-                {% endfor %}
+                <div class="kpi-meta">
+                    <div class="kpi-value" style="color:var(--color-primary);">Rp {{ total_saldo|floatformat:0 }}</div>
+                    <div class="kpi-sub">{{ daftar_akun|length }} akun terdaftar</div>
+                </div>
             </div>
-        {% else %}
-            <div style="text-align:center; padding:30px 10px; color:var(--text-muted);">
-                <p>Belum ada batas anggaran yang diatur untuk bulan ini.</p>
-                <a href="{% url 'dompetku:anggaran' %}" class="btn btn-primary btn-sm" style="margin-top:12px;">+ Buat Anggaran</a>
-            </div>
-        {% endif %}
+        </div>
     </div>
 
-    <!-- Kolom Kanan: Transaksi Terbaru -->
-    <div class="card">
-        <div class="card-header">
-            <div class="card-title">
-                <span>🕒</span> Transaksi terbaru
+    <div class="card info-card revenue-card" style="margin-bottom:0;">
+        <div class="card-body">
+            <h2 class="card-title">Tunai <span class="card-subtitle">| Fisik</span></h2>
+            <div class="kpi-row">
+                <div class="card-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M1 3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1zm7 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/>
+                        <path d="M0 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1zm3 0a2 2 0 0 1-2 2v4a2 2 0 0 1 2 2h10a2 2 0 0 1 2-2V7a2 2 0 0 1-2-2z"/>
+                    </svg>
+                </div>
+                <div class="kpi-meta">
+                    <div class="kpi-value">Rp {{ saldo_tunai|floatformat:0 }}</div>
+                    <div class="kpi-sub">Dompet uang tunai</div>
+                </div>
             </div>
-            <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-outline btn-sm">Lihat Semua</a>
+        </div>
+    </div>
+
+    <div class="card info-card info-tone-card" style="margin-bottom:0;">
+        <div class="card-body">
+            <h2 class="card-title">Bank <span class="card-subtitle">| Tabungan</span></h2>
+            <div class="kpi-row">
+                <div class="card-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="m8 0 6.61 3h.89a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5H15v7a.5.5 0 0 1 .485.38l.5 2a.498.498 0 0 1-.485.62H.5a.498.498 0 0 1-.485-.62l.5-2A.5.5 0 0 1 1 13V6H.5a.5.5 0 0 1-.5-.5v-2A.5.5 0 0 1 .5 3h.89zM3.777 3h8.447L8 1zM2 6v7h1V6zm2 0v7h2.5V6zm3.5 0v7h1V6zm2 0v7H12V6zM13 6v7h1V6zm2-1V4H1v1zm-.39 9H1.39l-.25 1h13.72z"/>
+                    </svg>
+                </div>
+                <div class="kpi-meta">
+                    <div class="kpi-value">Rp {{ saldo_bank|floatformat:0 }}</div>
+                    <div class="kpi-sub">Rekening bank</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card info-card customers-card" style="margin-bottom:0;">
+        <div class="card-body">
+            <h2 class="card-title">E-Wallet <span class="card-subtitle">| Digital</span></h2>
+            <div class="kpi-row">
+                <div class="card-icon" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M11 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM5 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/>
+                        <path d="M8 14a1 1 0 1 0 0-2 1 1 0 0 0 0 2"/>
+                    </svg>
+                </div>
+                <div class="kpi-meta">
+                    <div class="kpi-value">Rp {{ saldo_ewallet|floatformat:0 }}</div>
+                    <div class="kpi-sub">Dompet digital</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Main Asymmetric Workspace: 8 Cols Left + 4 Cols Right (DESIGN.md 3.1) -->
+<div class="dashboard-grid">
+    <!-- Left Column: Grafik Pemasukan & Pengeluaran + Transaksi Terbaru -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Pemasukan dan Pengeluaran <span class="card-subtitle">| {{ bulan_nama }}</span></h2>
+                <a href="{% url 'dompetku:laporan' %}" class="btn btn-outline btn-sm">Lihat Laporan</a>
+            </div>
+            <div class="card-body card-body-spaced">
+                {% if chart_data.has_cashflow_data %}
+                <div id="cashflowChart"></div>
+                {% else %}
+                <div class="empty-state" style="padding:24px 12px;">
+                    <div class="empty-state-title">Belum ada arus kas di {{ bulan_nama }}</div>
+                    <p class="empty-state-desc">Catat pemasukan atau pengeluaran bulan ini untuk melihat perbandingan mingguan.</p>
+                    <a href="{% url 'dompetku:transaksi_tambah' %}" class="btn btn-primary btn-sm">Catat Transaksi</a>
+                </div>
+                {% endif %}
+            </div>
         </div>
 
-        {% if transaksi_terbaru %}
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Tanggal</th>
-                            <th>Keterangan</th>
-                            <th>Kategori</th>
-                            <th style="text-align:right;">Nominal</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for t in transaksi_terbaru %}
-                        <tr>
-                            <td style="color:var(--text-secondary); font-size:13px;">{{ t.tanggal|date:"d M" }}</td>
-                            <td style="font-weight:600;">{{ t.keterangan|default:"-" }}</td>
-                            <td>
-                                <span class="badge badge-secondary">{{ t.kategori.get_nama }}</span>
-                            </td>
-                            <td style="text-align:right; font-weight:700; {% if t.get_jenis == 'PEMASUKAN' %}color:var(--success);{% else %}color:var(--danger);{% endif %}">
-                                {% if t.get_jenis == 'PEMASUKAN' %}
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Transaksi Terbaru <span class="card-subtitle">| 7 terakhir</span></h2>
+                <a href="{% url 'dompetku:transaksi_riwayat' %}" class="btn btn-outline btn-sm">Lihat Semua</a>
+            </div>
+
+            <div class="card-body" style="padding:0;">
+                {% if transaksi_terbaru %}
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Keterangan</th>
+                                <th>Akun</th>
+                                <th>Kategori</th>
+                                <th class="text-right">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in transaksi_terbaru %}
+                            <tr>
+                                <td style="white-space:nowrap; color:var(--text-muted);">{{ t.tanggal|date:"d M Y" }}</td>
+                                <td style="font-weight:600; color:var(--color-navy);">{{ t.keterangan|default:"-" }}</td>
+                                <td>{{ t.akun.nama_akun }}</td>
+                                <td><span class="badge badge-secondary">{{ t.kategori.get_nama }}</span></td>
+                                <td class="text-right {% if t.get_jenis == 'PEMASUKAN' %}amount-positive{% else %}amount-negative{% endif %}">
+                                    {% if t.get_jenis == 'PEMASUKAN' %}
                                     + Rp {{ t.nominal|floatformat:0 }}
-                                {% else %}
+                                    {% else %}
                                     - Rp {{ t.nominal|floatformat:0 }}
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        {% else %}
-            <div style="text-align:center; padding:30px 10px; color:var(--text-muted);">
-                <p>Belum ada transaksi tercatat.</p>
-                <div style="margin-top:12px; display:flex; justify-content:center; gap:8px;">
-                    <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PEMASUKAN" class="btn btn-success btn-sm">+ Pemasukan</a>
-                    <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PENGELUARAN" class="btn btn-danger btn-sm">+ Pengeluaran</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
+                {% else %}
+                <div class="empty-state">
+                    <div class="empty-state-title">Belum ada transaksi tercatat</div>
+                    <p class="empty-state-desc">Catat pemasukan atau pengeluaran pertama untuk mulai memantau arus kas.</p>
+                    <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                        <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PEMASUKAN" class="btn btn-success btn-sm">Catat Pemasukan</a>
+                        <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PENGELUARAN" class="btn btn-danger btn-sm">Catat Pengeluaran</a>
+                    </div>
+                </div>
+                {% endif %}
             </div>
-        {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Doughnut Pengeluaran Bulan Ini, Anggaran & Daftar Akun -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Pengeluaran per Kategori <span class="card-subtitle">| {{ bulan_nama }}</span></h2>
+            </div>
+            <div class="card-body card-body-spaced">
+                {% if chart_data.has_expense_data %}
+                <div id="expenseDoughnutChart"></div>
+                {% else %}
+                <div class="empty-state" style="padding:20px 10px;">
+                    <div class="empty-state-title">Belum ada pengeluaran di {{ bulan_nama }}</div>
+                    <p class="empty-state-desc">Grafik doughnut akan menampilkan porsi setiap kategori setelah pengeluaran bulan ini dicatat.</p>
+                    <a href="{% url 'dompetku:transaksi_tambah' %}?jenis=PENGELUARAN" class="btn btn-danger btn-sm">Catat Pengeluaran</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Anggaran <span class="card-subtitle">| Bulan ini</span></h2>
+                <a href="{% url 'dompetku:anggaran' %}" class="btn btn-outline btn-sm">Kelola</a>
+            </div>
+            <div class="card-body card-body-spaced">
+                {% if anggaran_list %}
+                <div class="budget-list">
+                    {% for item in anggaran_list %}
+                    <div class="budget-item {% if item.melebihi %}is-over{% endif %}">
+                        <div class="budget-item-head">
+                            <span>{{ item.kategori }}</span>
+                            <span>
+                                {% if item.melebihi %}
+                                <span class="badge badge-danger" style="margin-right:4px;">Terlampaui</span>
+                                {% endif %}
+                                {{ item.persentase }}%
+                            </span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="Pemakaian anggaran {{ item.kategori }}" aria-valuenow="{{ item.persentase }}" aria-valuemin="0" aria-valuemax="100">
+                            <div class="progress-bar {% if item.melebihi %}bg-danger{% elif item.persentase > 80 %}bg-warning{% else %}bg-success{% endif %}"
+                                 style="width: {% if item.persentase > 100 %}100{% else %}{{ item.persentase }}{% endif %}%;"></div>
+                        </div>
+                        <div class="budget-item-foot">
+                            <span>Terpakai: Rp {{ item.terpakai|floatformat:0 }}</span>
+                            <span>Batas: Rp {{ item.batas|floatformat:0 }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state" style="padding:20px 10px;">
+                    <div class="empty-state-title">Belum ada batas anggaran</div>
+                    <p class="empty-state-desc">Tetapkan batas pengeluaran per kategori agar pengeluaran tetap terkontrol.</p>
+                    <a href="{% url 'dompetku:anggaran' %}" class="btn btn-primary btn-sm">Buat Anggaran</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">Akun Keuangan <span class="card-subtitle">| Aktif</span></h2>
+                <a href="{% url 'dompetku:akun_list' %}" class="btn btn-outline btn-sm">Kelola</a>
+            </div>
+            <div class="card-body card-body-spaced">
+                {% if daftar_akun %}
+                <ul class="account-summary-list">
+                    {% for akun in daftar_akun %}
+                    <li class="account-summary-row">
+                        <div>
+                            <div class="account-summary-name">{{ akun.nama_akun }}</div>
+                            <div class="account-summary-type">{{ akun.jenis.value }}</div>
+                        </div>
+                        <div class="account-summary-balance">Rp {{ akun.saldo|floatformat:0 }}</div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div class="empty-state" style="padding:20px 10px;">
+                    <div class="empty-state-title">Belum ada akun</div>
+                    <p class="empty-state-desc">Tambahkan akun tunai, rekening bank, atau e-wallet untuk mencatat transaksi.</p>
+                    <a href="{% url 'dompetku:akun_list' %}" class="btn btn-primary btn-sm">Tambah Akun</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}
 
+{% block extra_js %}
+{{ chart_data|json_script:"dompetkuChartData" }}
+<script src="{% static 'dompetku/js/charts.js' %}"></script>
+{% endblock %}

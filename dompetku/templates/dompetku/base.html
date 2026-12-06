@@ -5,192 +5,287 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}DompetKu - Manajemen Keuangan Pribadi{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700|Nunito:600,700|Poppins:400,500,600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'dompetku/css/app.css' %}">
 </head>
 <body>
-    <div id="sidebarOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:95;"></div>
+    <a href="#main" class="skip-link">Lewati ke konten utama</a>
 
-    <div class="app-container">
-        <!-- Sidebar Kiri Sesuai Rancangan Bab 4.2 -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <a href="{% url 'dompetku:dashboard' %}" class="brand">
-                    <div class="brand-icon">💳</div>
-                    <div class="brand-text">
-                        <h1>DompetKu</h1>
-                        <p>Keuangan Pribadi</p>
-                    </div>
-                </a>
-                
-                <div class="user-badge">
-                    <div class="user-avatar">
-                        {{ request.session.user_name|default:"A"|slice:":1"|upper }}
-                    </div>
-                    <div class="user-info">
-                        <div class="name">{{ request.session.user_name|default:"Andi" }}</div>
-                        <div class="role">Mahasiswa (Pengguna)</div>
-                    </div>
-                </div>
-            </div>
+    <!-- Header (DESIGN.md 3.1 & 4.1) -->
+    <header id="header" class="header">
+        <div class="header-left">
+            <a href="{% url 'dompetku:dashboard' %}" class="logo">
+                <span class="logo-mark" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M1.5 2A1.5 1.5 0 0 0 0 3.5v2h6a.5.5 0 0 1 .5.5c0 .253.08.644.306.958.207.288.557.542 1.194.542s.987-.254 1.194-.542C9.42 6.644 9.5 6.253 9.5 6a.5.5 0 0 1 .5-.5h6v-2A1.5 1.5 0 0 0 14.5 2z"/>
+                        <path d="M16 6.5h-5.551a2.7 2.7 0 0 1-.443 1.042C9.613 8.088 8.963 8.5 8 8.5s-1.613-.412-2.006-.958A2.7 2.7 0 0 1 5.551 6.5H0v6A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5z"/>
+                    </svg>
+                </span>
+                <span class="logo-text">DompetKu</span>
+            </a>
 
-            <nav class="sidebar-nav">
-                <div class="nav-section-title">Menu Utama</div>
-                <a href="{% url 'dompetku:dashboard' %}" class="nav-item {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
-                    <span>Dashboard</span>
-                </a>
-                <a href="{% url 'dompetku:transaksi_tambah' %}" class="nav-item {% if request.resolver_match.url_name == 'transaksi_tambah' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-                    <span>Catat Transaksi</span>
-                </a>
-                <a href="{% url 'dompetku:transaksi_riwayat' %}" class="nav-item {% if request.resolver_match.url_name == 'transaksi_riwayat' or request.resolver_match.url_name == 'transaksi_ubah' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
-                    <span>Riwayat Transaksi</span>
-                </a>
-                <a href="{% url 'dompetku:anggaran' %}" class="nav-item {% if request.resolver_match.url_name == 'anggaran' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
-                    <span>Anggaran</span>
-                    {% if jumlah_notifikasi > 0 %}
-                    <span class="badge badge-warning" style="margin-left:auto; font-size:10px; padding:2px 6px; font-weight:700;">{{ jumlah_notifikasi }}!</span>
-                    {% endif %}
-                </a>
-                <a href="{% url 'dompetku:laporan' %}" class="nav-item {% if request.resolver_match.url_name == 'laporan' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
-                    <span>Laporan Bulanan</span>
-                </a>
+            <button type="button" id="sidebarToggleBtn" class="toggle-sidebar-btn" aria-label="Buka atau tutup menu navigasi" aria-controls="sidebar" aria-expanded="true">
+                <svg width="24" height="24" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5m0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5"/>
+                </svg>
+            </button>
+        </div>
 
-                <div class="nav-section-title">Master Data</div>
-                <a href="{% url 'dompetku:akun_list' %}" class="nav-item {% if request.resolver_match.url_name == 'akun_list' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
-                    <span>Kelola Akun</span>
-                </a>
-                <a href="{% url 'dompetku:kategori_list' %}" class="nav-item {% if request.resolver_match.url_name == 'kategori_list' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
-                    <span>Kelola Kategori</span>
-                </a>
+        <div id="headerSearchBar" class="search-bar">
+            <form class="search-form" method="GET" action="{% url 'dompetku:transaksi_riwayat' %}" role="search">
+                <label for="headerSearchInput" class="sr-only">Cari transaksi berdasarkan keterangan</label>
+                <input type="search" id="headerSearchInput" name="q" placeholder="Cari transaksi..." value="{{ request.GET.q|default:'' }}">
+                <button type="submit" aria-label="Cari transaksi">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+                    </svg>
+                </button>
+            </form>
+        </div>
 
-                <div class="nav-section-title">Keamanan</div>
-                <a href="{% url 'dompetku:ganti_pin' %}" class="nav-item {% if request.resolver_match.url_name == 'ganti_pin' %}active{% endif %}">
-                    <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
-                    <span>Ganti PIN</span>
-                </a>
-            </nav>
+        <nav class="header-nav" aria-label="Utilitas header">
+            <ul class="header-nav-list">
+                <li class="header-nav-item search-toggle-item">
+                    <button type="button" id="searchToggleBtn" class="nav-icon-btn" aria-label="Tampilkan bilah pencarian" aria-controls="headerSearchBar" aria-expanded="false">
+                        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0"/>
+                        </svg>
+                    </button>
+                </li>
 
-            <div class="sidebar-footer">
-                <a href="{% url 'dompetku:logout' %}" class="logout-btn">
-                    <svg style="width:16px;height:16px;" viewBox="0 0 24 24" fill="currentColor"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
-                    <span>Keluar (Kunci)</span>
-                </a>
-            </div>
-        </aside>
-
-        <!-- Area Konten Utama -->
-        <main class="main-wrapper">
-            <!-- Mobile Topbar -->
-            <div class="topbar-mobile">
-                <div style="font-weight:700; font-size:18px;">💳 DompetKu</div>
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <button type="button" id="notifBellMobileBtn" style="background:transparent; border:none; font-size:20px; color:#fff; cursor:pointer; position:relative;">
-                        🔔
+                <li class="header-nav-item">
+                    <button type="button" id="notifBellBtn" class="nav-icon-btn" aria-label="Pemberitahuan batas anggaran{% if jumlah_notifikasi > 0 %}, {{ jumlah_notifikasi }} terlampaui{% endif %}" aria-controls="notifDropdown" aria-expanded="false" aria-haspopup="true">
+                        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2M8 1.918l-.797.161A4 4 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4 4 0 0 0-3.203-3.92zM14.22 12c.223.447.481.801.78 1H1c.299-.199.557-.553.78-1C2.68 10.2 3 6.88 3 6c0-2.42 1.72-4.44 4.005-4.901a1 1 0 1 1 1.99 0A5 5 0 0 1 13 6c0 .88.32 4.2 1.22 6"/>
+                        </svg>
                         {% if jumlah_notifikasi > 0 %}
-                        <span style="position:absolute; top:-4px; right:-6px; background:var(--danger); color:#fff; border-radius:9999px; font-size:10px; font-weight:800; min-width:16px; height:16px; display:flex; align-items:center; justify-content:center;">
-                            {{ jumlah_notifikasi }}
-                        </span>
+                        <span class="badge-number badge-danger-bg">{{ jumlah_notifikasi }}</span>
                         {% endif %}
                     </button>
-                    <button id="mobileMenuToggle" class="mobile-toggle" aria-label="Buka Menu">
-                        <svg style="width:24px;height:24px;" viewBox="0 0 24 24" fill="currentColor"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-                    </button>
-                </div>
-            </div>
 
-            <!-- Header Desktop dengan Lonceng Notifikasi Peringatan Anggaran -->
-            <header style="background:#fff; border-bottom:1px solid var(--border-color); padding:10px 36px; display:flex; justify-content:space-between; align-items:center;">
-                <div style="font-size:13px; color:var(--text-secondary); font-weight:500;">
-                    Sistem Manajemen Keuangan Pribadi &bull; <strong>DompetKu</strong>
-                </div>
-
-                <div style="display:flex; align-items:center; gap:16px;">
-                    <!-- Lonceng Notifikasi -->
-                    <div style="position:relative;">
-                        <button type="button" id="notifBellBtn" title="Notifikasi Peringatan Anggaran" style="background:#f8fafc; border:1px solid var(--border-color); border-radius:50%; width:38px; height:38px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; transition:all 0.15s; position:relative;">
-                            🔔
+                    <div id="notifDropdown" class="dropdown-menu dropdown-menu-arrow notifications-menu" role="region" aria-label="Pemberitahuan Anggaran">
+                        <div class="dropdown-header">
+                            <span>Pemberitahuan Anggaran</span>
                             {% if jumlah_notifikasi > 0 %}
-                            <span style="position:absolute; top:-3px; right:-3px; background:var(--danger); color:#fff; border-radius:9999px; font-size:10px; font-weight:800; min-width:18px; height:18px; padding:0 3px; display:flex; align-items:center; justify-content:center; border:2px solid #fff;">
-                                {{ jumlah_notifikasi }}
-                            </span>
+                            <span class="badge badge-warning">{{ jumlah_notifikasi }} Terlampaui</span>
+                            {% else %}
+                            <span class="badge badge-success">Aman</span>
                             {% endif %}
-                        </button>
-
-                        <!-- Panel Dropdown Notifikasi -->
-                        <div id="notifDropdown" style="display:none; position:absolute; right:0; top:46px; width:340px; background:#fff; border-radius:12px; box-shadow:var(--shadow-lg); border:1px solid var(--border-color); z-index:1000; overflow:hidden;">
-                            <div style="padding:14px 18px; border-bottom:1px solid var(--border-color); font-weight:700; font-size:14px; display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
-                                <span>Pemberitahuan Anggaran</span>
-                                {% if jumlah_notifikasi > 0 %}
-                                <span class="badge badge-warning">{{ jumlah_notifikasi }} Terlampaui</span>
-                                {% else %}
-                                <span class="badge badge-success">Aman</span>
-                                {% endif %}
-                            </div>
-
-                            <div style="max-height:260px; overflow-y:auto;">
-                                {% if jumlah_notifikasi > 0 %}
-                                    {% for n in notifikasi_anggaran %}
-                                    <a href="{% url 'dompetku:anggaran' %}" style="display:block; padding:12px 16px; border-bottom:1px solid #f1f5f9; text-decoration:none; color:inherit; background:#fffbeb;">
-                                        <div style="font-weight:700; color:#92400e; font-size:13px; display:flex; justify-content:space-between;">
-                                            <span>⚠️ {{ n.kategori }}</span>
-                                            <span>{{ n.persentase }}%</span>
-                                        </div>
-                                        <div style="font-size:12px; color:#b45309; margin-top:2px;">
-                                            Terpakai: Rp {{ n.terpakai|floatformat:0 }} (Batas: Rp {{ n.batas|floatformat:0 }})
-                                        </div>
-                                        <div style="font-size:11px; color:#dc2626; margin-top:3px; font-weight:600;">
-                                            Melampaui batas sebesar: +Rp {{ n.lebih|floatformat:0 }}
-                                        </div>
-                                    </a>
-                                    {% endfor %}
-                                {% else %}
-                                    <div style="padding:24px 16px; text-align:center; color:var(--text-muted); font-size:13px;">
-                                        ✅ Tidak ada batas anggaran yang terlampaui saat ini.
+                        </div>
+                        <hr class="dropdown-divider">
+                        <div class="notification-list">
+                            {% if jumlah_notifikasi > 0 %}
+                                {% for n in notifikasi_anggaran %}
+                                <a href="{% url 'dompetku:anggaran' %}" class="notification-item">
+                                    <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" style="color:var(--warning-fg); flex-shrink:0; margin-top:2px;" aria-hidden="true">
+                                        <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+                                    </svg>
+                                    <div>
+                                        <div class="notification-item-title">{{ n.kategori }} ({{ n.persentase }}%)</div>
+                                        <div class="notification-item-meta">Terpakai Rp {{ n.terpakai|floatformat:0 }} dari Rp {{ n.batas|floatformat:0 }}</div>
+                                        <div class="notification-item-over">Melampaui batas +Rp {{ n.lebih|floatformat:0 }}</div>
                                     </div>
-                                {% endif %}
-                            </div>
-
-                            <div style="padding:10px; background:#f8fafc; border-top:1px solid var(--border-color); text-align:center;">
-                                <a href="{% url 'dompetku:anggaran' %}" style="font-size:12px; color:var(--primary); text-decoration:none; font-weight:600;">Lihat Detail di Halaman Anggaran →</a>
-                            </div>
+                                </a>
+                                {% endfor %}
+                            {% else %}
+                                <div class="empty-state" style="padding:20px 16px;">
+                                    <p style="margin:0; font-size:13px;">Tidak ada batas anggaran yang terlampaui saat ini.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <hr class="dropdown-divider">
+                        <div class="dropdown-footer">
+                            <a href="{% url 'dompetku:anggaran' %}">Lihat halaman anggaran</a>
                         </div>
                     </div>
-                </div>
-            </header>
+                </li>
 
-            <div class="content-container">
-                <!-- Pesan Notifikasi (Django Messages) -->
-                {% if messages %}
-                <div class="alert-container">
-                    {% for message in messages %}
-                    <div class="alert alert-{{ message.tags }}">
-                        {% if message.tags == 'success' %}
-                        <span class="alert-icon">✓</span>
-                        {% elif message.tags == 'warning' %}
-                        <span class="alert-icon">⚠️</span>
-                        {% else %}
-                        <span class="alert-icon">❌</span>
-                        {% endif %}
-                        <div>{{ message }}</div>
+                <li class="header-nav-item">
+                    <button type="button" id="profileMenuBtn" class="nav-profile-btn" aria-controls="profileDropdown" aria-expanded="false" aria-haspopup="true">
+                        <span class="profile-avatar" aria-hidden="true">{{ request.session.user_name|default:"A"|slice:":1"|upper }}</span>
+                        <span class="profile-name">{{ request.session.user_name|default:"Andi" }}</span>
+                        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708"/>
+                        </svg>
+                    </button>
+
+                    <div id="profileDropdown" class="dropdown-menu dropdown-menu-arrow" role="menu" aria-label="Menu pengguna">
+                        <div class="dropdown-header" style="flex-direction:column; align-items:flex-start; gap:2px;">
+                            <span>{{ request.session.user_name|default:"Andi" }}</span>
+                            <span style="font-size:12px; font-weight:400; color:var(--text-muted);">Pengguna DompetKu</span>
+                        </div>
+                        <hr class="dropdown-divider">
+                        <a class="dropdown-item" href="{% url 'dompetku:ganti_pin' %}" role="menuitem">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/>
+                            </svg>
+                            <span>Ganti PIN</span>
+                        </a>
+                        <a class="dropdown-item" href="{% url 'dompetku:logout' %}" role="menuitem">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"/>
+                                <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"/>
+                            </svg>
+                            <span>Keluar (Kunci)</span>
+                        </a>
                     </div>
-                    {% endfor %}
-                </div>
-                {% endif %}
+                </li>
+            </ul>
+        </nav>
+    </header>
 
-                {% block content %}
-                {% endblock %}
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar (DESIGN.md 3.1 & 4.2) -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
+        <nav aria-label="Menu aplikasi">
+            <ul class="sidebar-nav">
+                <li class="nav-heading">Menu Utama</li>
+
+                <li class="nav-item">
+                    <a href="{% url 'dompetku:dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"/>
+                        </svg>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{% url 'dompetku:transaksi_tambah' %}" class="nav-link {% if request.resolver_match.url_name == 'transaksi_tambah' %}active{% endif %}" {% if request.resolver_match.url_name == 'transaksi_tambah' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/>
+                        </svg>
+                        <span>Catat Transaksi</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{% url 'dompetku:transaksi_riwayat' %}" class="nav-link {% if request.resolver_match.url_name == 'transaksi_riwayat' or request.resolver_match.url_name == 'transaksi_ubah' %}active{% endif %}" {% if request.resolver_match.url_name == 'transaksi_riwayat' or request.resolver_match.url_name == 'transaksi_ubah' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M8.515 1.019A7 7 0 0 0 8 1V0a8 8 0 0 1 .589.022zm2.004.45a7 7 0 0 0-.985-.299l.219-.976q.576.129 1.126.342zm1.37.71a7 7 0 0 0-.439-.27l.493-.87a8 8 0 0 1 .979.654l-.615.789a7 7 0 0 0-.418-.302zm1.834 1.79a7 7 0 0 0-.653-.796l.724-.69q.406.429.747.91zm.744 1.352a7 7 0 0 0-.214-.468l.893-.45a8 8 0 0 1 .45 1.088l-.95.313a7 7 0 0 0-.179-.483m.53 2.507a7 7 0 0 0-.1-1.025l.985-.17q.1.58.116 1.17zm-.131 1.538q.05-.254.081-.51l.993.123a8 8 0 0 1-.23 1.155l-.964-.267q.069-.247.12-.5"/>
+                            <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/>
+                            <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>
+                        </svg>
+                        <span>Riwayat Transaksi</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{% url 'dompetku:anggaran' %}" class="nav-link {% if request.resolver_match.url_name == 'anggaran' %}active{% endif %}" {% if request.resolver_match.url_name == 'anggaran' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M7.5 1.018a7 7 0 0 0-4.79 11.566L7.5 7.793zm1 0V7.5h6.482A7 7 0 0 0 8.5 1.018M14.982 8.5H8.207l-4.79 4.79A7 7 0 0 0 14.982 8.5M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8"/>
+                        </svg>
+                        <span>Anggaran</span>
+                        {% if jumlah_notifikasi > 0 %}
+                        <span class="nav-badge">{{ jumlah_notifikasi }}</span>
+                        {% endif %}
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{% url 'dompetku:laporan' %}" class="nav-link {% if request.resolver_match.url_name == 'laporan' %}active{% endif %}" {% if request.resolver_match.url_name == 'laporan' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M1 11a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm5-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1zm5-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1z"/>
+                        </svg>
+                        <span>Laporan Bulanan</span>
+                    </a>
+                </li>
+
+                <li class="nav-heading">Master Data</li>
+
+                <li class="nav-item">
+                    <a href="{% url 'dompetku:akun_list' %}" class="nav-link {% if request.resolver_match.url_name == 'akun_list' %}active{% endif %}" {% if request.resolver_match.url_name == 'akun_list' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M12.136.326A1.5 1.5 0 0 1 14 1.78V3h.5A1.5 1.5 0 0 1 16 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5v-9a1.5 1.5 0 0 1 1.432-1.499zM5.562 3H13V1.78a.5.5 0 0 0-.621-.484zM1.5 4a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5z"/>
+                        </svg>
+                        <span>Kelola Akun</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a href="{% url 'dompetku:kategori_list' %}" class="nav-link {% if request.resolver_match.url_name == 'kategori_list' %}active{% endif %}" {% if request.resolver_match.url_name == 'kategori_list' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3.879a1.5 1.5 0 0 1 1.06.44l6.122 6.12a1.5 1.5 0 0 1 0 2.122l-3.879 3.879a1.5 1.5 0 0 1-2.122 0L1.439 7.44A1.5 1.5 0 0 1 1 6.379zm3.5 1a1 1 0 1 0 0 2 1 1 0 0 0 0-2"/>
+                        </svg>
+                        <span>Kelola Kategori</span>
+                    </a>
+                </li>
+
+                <li class="nav-heading">Keamanan</li>
+
+                <li class="nav-item">
+                    <a href="{% url 'dompetku:ganti_pin' %}" class="nav-link {% if request.resolver_match.url_name == 'ganti_pin' %}active{% endif %}" {% if request.resolver_match.url_name == 'ganti_pin' %}aria-current="page"{% endif %}>
+                        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2m3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2"/>
+                        </svg>
+                        <span>Ganti PIN</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="sidebar-user-card">
+            <div class="sidebar-user-info">
+                <span class="profile-avatar" aria-hidden="true">{{ request.session.user_name|default:"A"|slice:":1"|upper }}</span>
+                <div>
+                    <div class="sidebar-user-name">{{ request.session.user_name|default:"Andi" }}</div>
+                    <div class="sidebar-user-role">Pengguna Aktif</div>
+                </div>
             </div>
-        </main>
-    </div>
+            <a href="{% url 'dompetku:logout' %}" class="btn btn-outline-danger" style="width:100%;">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"/>
+                    <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"/>
+                </svg>
+                <span>Keluar (Kunci)</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content (DESIGN.md 3.1) -->
+    <main id="main" class="main" tabindex="-1">
+        {% if messages %}
+        <div class="alert-container" aria-live="polite">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}" role="{% if message.tags == 'error' or message.tags == 'danger' %}alert{% else %}status{% endif %}">
+                <svg class="alert-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    {% if message.tags == 'success' %}
+                    <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+                    {% elif message.tags == 'warning' %}
+                    <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5m.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2"/>
+                    {% else %}
+                    <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0M5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293z"/>
+                    {% endif %}
+                </svg>
+                <div>{{ message }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Footer (DESIGN.md 3.1) -->
+    <footer id="footer" class="footer">
+        <div class="copyright">
+            <strong>DompetKu</strong> &bull; Aplikasi Manajemen Keuangan Pribadi
+        </div>
+        <div class="credits">
+            Antarmuka berbasis sistem desain NiceAdmin
+        </div>
+    </footer>
+
+    <button type="button" id="backToTopBtn" class="back-to-top" aria-label="Kembali ke atas halaman">
+        <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M8 12a.5.5 0 0 0 .5-.5V5.707l2.146 2.147a.5.5 0 0 0 .708-.708l-3-3a.5.5 0 0 0-.708 0l-3 3a.5.5 0 1 0 .708.708L7.5 5.707V11.5a.5.5 0 0 0 .5.5"/>
+        </svg>
+    </button>
 
     <script src="{% static 'dompetku/js/app.js' %}"></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>
-
